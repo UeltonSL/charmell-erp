@@ -4,11 +4,11 @@ import { Building2, Check, ChevronDown, Edit3, Package, Plus, Search, Truck, X }
 import { supabase } from '../lib/supabase'
 
 type Tab = 'products' | 'suppliers'
-type Supplier = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; email: string | null; phone: string | null; city: string | null; state: string | null; notes: string | null; is_active: boolean }
+type Supplier = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; email: string | null; phone: string | null; postal_code: string | null; address: string | null; city: string | null; state: string | null; notes: string | null; is_active: boolean }
 type Product = { id: string; code: string; name: string; description: string | null; product_type: string; category_id: string | null; unit_id: string; sale_price: number; minimum_stock: number; manages_lot: boolean; manages_expiration: boolean; is_active: boolean; average_cost: number; category?: { name: string } | null; unit?: { code: string } | null }
 type Option = { id: string; name: string; code?: string; category_type?: string }
 
-const emptySupplier = { name: '', trade_name: '', tax_id: '', contact_name: '', email: '', phone: '', city: '', state: '', notes: '' }
+const emptySupplier = { name: '', trade_name: '', tax_id: '', contact_name: '', email: '', phone: '', postal_code: '', address: '', city: '', state: '', notes: '' }
 const emptyProduct = { code: '', name: '', description: '', product_type: 'ingredient', category_id: '', unit_id: '', sale_price: '0', minimum_stock: '0', manages_lot: true, manages_expiration: false }
 const money = (v: number) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const typeLabel: Record<string, string> = { finished: 'Produto acabado', ingredient: 'Ingrediente', packaging: 'Embalagem', other: 'Outro material' }
@@ -41,7 +41,7 @@ export default function CatalogModule() {
     setCompanyId(membership.company_id)
     const [productResult, supplierResult, unitResult, categoryResult] = await Promise.all([
       supabase.from('products').select('id,code,name,description,product_type,category_id,unit_id,sale_price,minimum_stock,manages_lot,manages_expiration,is_active,average_cost,category:categories(name),unit:measure_units(code)').eq('company_id', membership.company_id).order('name'),
-      supabase.from('suppliers').select('id,name,trade_name,tax_id,contact_name,email,phone,city,state,notes,is_active').eq('company_id', membership.company_id).order('name'),
+      supabase.from('suppliers').select('id,name,trade_name,tax_id,contact_name,email,phone,postal_code,address,city,state,notes,is_active').eq('company_id', membership.company_id).order('name'),
       supabase.from('measure_units').select('id,code,name').eq('company_id', membership.company_id).eq('is_active', true).order('code'),
       supabase.from('categories').select('id,name,category_type').eq('company_id', membership.company_id).eq('is_active', true).order('name'),
     ])
@@ -73,7 +73,7 @@ export default function CatalogModule() {
 
   function editSupplier(item: Supplier) {
     setEditingId(item.id)
-    setSupplierForm({ name: item.name, trade_name: item.trade_name || '', tax_id: item.tax_id || '', contact_name: item.contact_name || '', email: item.email || '', phone: item.phone || '', city: item.city || '', state: item.state || '', notes: item.notes || '' })
+    setSupplierForm({ name: item.name, trade_name: item.trade_name || '', tax_id: item.tax_id || '', contact_name: item.contact_name || '', email: item.email || '', phone: item.phone || '', postal_code: item.postal_code || '', address: item.address || '', city: item.city || '', state: item.state || '', notes: item.notes || '' })
     setShowForm(true)
     setError('')
     setNotice('')
@@ -91,7 +91,7 @@ export default function CatalogModule() {
     event.preventDefault()
     if (!supabase || !companyId) return
     setSaving(true); setError('')
-    const payload = { company_id: companyId, ...supplierForm, trade_name: supplierForm.trade_name || null, tax_id: supplierForm.tax_id || null, contact_name: supplierForm.contact_name || null, email: supplierForm.email || null, phone: supplierForm.phone || null, city: supplierForm.city || null, state: supplierForm.state.toUpperCase() || null, notes: supplierForm.notes || null }
+    const payload = { company_id: companyId, ...supplierForm, trade_name: supplierForm.trade_name || null, tax_id: supplierForm.tax_id || null, contact_name: supplierForm.contact_name || null, email: supplierForm.email || null, phone: supplierForm.phone || null, postal_code: supplierForm.postal_code || null, address: supplierForm.address || null, city: supplierForm.city || null, state: supplierForm.state.toUpperCase() || null, notes: supplierForm.notes || null }
     const result = editingId ? await supabase.from('suppliers').update(payload).eq('id', editingId).eq('company_id', companyId) : await supabase.from('suppliers').insert(payload)
     setSaving(false)
     if (result.error) { setError(result.error.message); return }
@@ -141,7 +141,7 @@ export default function CatalogModule() {
         <label>Contato<input value={supplierForm.contact_name} onChange={e => setSupplierForm({ ...supplierForm, contact_name: e.target.value })}/></label>
         <label>Telefone<input value={supplierForm.phone} onChange={e => setSupplierForm({ ...supplierForm, phone: e.target.value })}/></label>
         <label>E-mail<input type="email" value={supplierForm.email} onChange={e => setSupplierForm({ ...supplierForm, email: e.target.value })}/></label>
-        <label>Cidade<input value={supplierForm.city} onChange={e => setSupplierForm({ ...supplierForm, city: e.target.value })}/></label>
+        <label>CEP<input value={supplierForm.postal_code} onChange={e => setSupplierForm({ ...supplierForm, postal_code: e.target.value })}/></label>\n        <label className="span-2">Endereço<input value={supplierForm.address} onChange={e => setSupplierForm({ ...supplierForm, address: e.target.value })}/></label>\n        <label>Cidade<input value={supplierForm.city} onChange={e => setSupplierForm({ ...supplierForm, city: e.target.value })}/></label>
         <label>UF<input maxLength={2} value={supplierForm.state} onChange={e => setSupplierForm({ ...supplierForm, state: e.target.value.toUpperCase() })}/></label>
         <label className="span-2">Observações<textarea rows={2} value={supplierForm.notes} onChange={e => setSupplierForm({ ...supplierForm, notes: e.target.value })}/></label>
         <div className="catalog-form-footer"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button className="primary-button" disabled={saving}>{saving ? 'Salvando...' : 'Salvar fornecedor'}</button></div>
