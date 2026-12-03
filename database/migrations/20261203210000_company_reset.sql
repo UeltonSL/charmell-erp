@@ -157,3 +157,7 @@ $function$;
 
 revoke all on function public.reset_company_data(text) from public, anon;
 grant execute on function public.reset_company_data(text) to authenticated;
+
+
+create index if not exists idx_company_reset_history_company_reset_at on public.company_reset_history (company_id, reset_at desc);
+create index if not exists idx_company_reset_history_performed_by on public.company_reset_history (performed_by);
