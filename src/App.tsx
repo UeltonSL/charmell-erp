@@ -5,7 +5,7 @@ import {
   CheckCircle2, ChevronDown, CircleHelp, ClipboardList, CreditCard, DollarSign,
   Factory, FileText, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
   Search, Settings, ShoppingBag, ShoppingCart, Sparkles, Store, Truck, Users,
-  Wallet, X,
+  Wallet, X, RefreshCw, ShieldAlert, ShieldCheck,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
@@ -75,6 +75,7 @@ function App() {
   const [active, setActive] = useState('Visão geral')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     if (!supabase) { setSession(false); return }
@@ -82,6 +83,19 @@ function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(Boolean(nextSession)))
     return () => listener.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    let active = true
+    async function loadRole() {
+      if (!supabase || !session) { setIsAdmin(false); return }
+      const { data: userData } = await supabase.auth.getUser()
+      if (!userData.user) { setIsAdmin(false); return }
+      const { data } = await supabase.from('company_members').select('role').eq('user_id', userData.user.id).eq('is_active', true).maybeSingle()
+      if (active) setIsAdmin(data?.role === 'admin')
+    }
+    void loadRole()
+    return () => { active = false }
+  }, [session])
 
   if (session === null) return <div className="loading-screen"><div className="brand-mark">ch</div><span>Preparando seu ambiente...</span></div>
   if (!session) return <Login onLogin={() => setSession(true)} />
@@ -136,7 +150,7 @@ function App() {
               <section className="panel quick-panel"><div className="panel-heading"><div><h3>Acesso rápido</h3><p>Atalhos para tarefas frequentes</p></div></div><div className="quick-links"><Quick icon={PackagePlus} label="Cadastrar produto" onClick={() => setActive('Produtos')}/><Quick icon={Truck} label="Registrar compra" onClick={() => setActive('Compras')}/><Quick icon={Factory} label="Nova produção" onClick={() => setActive('Produção')}/><Quick icon={Store} label="Enviar consignação" onClick={() => setActive('Consignação')}/></div></section>
             </div>
             <div className="bottom-grid"><section className="panel"><div className="panel-heading"><div><h3>Estoque em atenção</h3><p>Produtos com estoque baixo ou próximo do vencimento</p></div><button className="text-action" onClick={() => setActive('Estoque')}>Ver estoque <ArrowUpRight size={14}/></button></div><div className="empty-state"><Boxes size={22}/><span>Nenhum registro para exibir ainda.</span></div></section><section className="panel"><div className="panel-heading"><div><h3>Atividade recente</h3><p>Últimas movimentações do sistema</p></div><button className="text-action" onClick={() => setActive('Relatórios')}>Ver histórico <ArrowUpRight size={14}/></button></div><div className="empty-state"><Activity size={22}/><span>As movimentações aparecerão aqui.</span></div></section></div>
-          </> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
+          </> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
           <footer className="app-footer"><span>© {new Date().getFullYear()} Charmell Gastronomia</span><span>Charmell ERP <b>•</b> Versão inicial 0.1.0</span></footer>
         </div>
       </main>
@@ -144,6 +158,39 @@ function App() {
   )
 }
 
+function SettingsModule({ isAdmin }: { isAdmin: boolean }) {
+  const [showReset, setShowReset] = useState(false)
+  const [confirmation, setConfirmation] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+
+  async function resetData(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase || confirmation !== 'REINICIAR') return
+    setBusy(true)
+    setFeedback(null)
+    const { error } = await supabase.rpc('reset_company_data', { p_confirmation: confirmation })
+    setBusy(false)
+    if (error) { setFeedback({ type: 'error', message: error.message || 'Não foi possível reiniciar os dados.' }); return }
+    setShowReset(false)
+    setConfirmation('')
+    setFeedback({ type: 'success', message: 'Os dados operacionais e cadastros foram reiniciados. A empresa, o administrador e as configurações essenciais foram preservados.' })
+  }
+
+  return <>
+    <div className="welcome-row"><div><p className="eyebrow">SISTEMA • ADMINISTRAÇÃO</p><h1>Configurações</h1><p className="muted">Gerencie as preferências e a manutenção do ambiente.</p></div></div>
+    <section className="settings-card">
+      <div className="settings-card-head"><div className="settings-icon"><ShieldCheck size={20}/></div><div><h2>Segurança e manutenção</h2><p>Ferramentas administrativas da Charmell Gastronomia.</p></div></div>
+      <div className="settings-divider"/>
+      <div className="reset-row"><div className="reset-copy"><span className="danger-eyebrow">AÇÃO DE MANUTENÇÃO</span><h3>Reiniciar / Começar do zero</h3><p>Apaga os dados operacionais e os cadastros de teste para iniciar uma nova rodada de testes ou preparar o primeiro uso.</p></div><button className="danger-button" disabled={!isAdmin} onClick={() => { setFeedback(null); setShowReset(true) }}><RefreshCw size={15}/> Reiniciar dados</button></div>
+      <div className="preserve-note"><ShieldCheck size={17}/><div><strong>O que será preservado</strong><p>Empresa, usuário e acesso do administrador, unidades de medida, categorias, locais de estoque e configurações essenciais.</p></div></div>
+      <div className="delete-note"><ShieldAlert size={17}/><div><strong>O que será apagado</strong><p>Compras, movimentações e lotes de estoque, produtos, fornecedores, parceiros e demais cadastros operacionais implementados nesta etapa. Os próximos módulos serão incluídos no reset conforme forem desenvolvidos.</p></div></div>
+      {!isAdmin && <p className="permission-note">Somente o usuário administrador pode executar esta ação.</p>}
+      {feedback && <div className={'reset-feedback ' + feedback.type}>{feedback.message}</div>}
+    </section>
+    {showReset && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setShowReset(false) }}><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="reset-title"><div className="modal-warning-icon"><AlertTriangle size={22}/></div><button className="modal-close" aria-label="Fechar" disabled={busy} onClick={() => setShowReset(false)}><X size={18}/></button><p className="danger-eyebrow">AÇÃO IRREVERSÍVEL</p><h2 id="reset-title">Reiniciar os dados da empresa?</h2><p className="modal-description">Todos os registros operacionais e cadastros listados nesta tela serão apagados. Esta ação não pode ser desfeita.</p><div className="modal-preserve"><strong>Continuarão intactos:</strong><span>Empresa, administrador, acesso, unidades, categorias e locais de estoque.</span></div><form onSubmit={resetData}><label className="confirm-label">Para confirmar, digite <strong>REINICIAR</strong><input autoFocus value={confirmation} onChange={e => setConfirmation(e.target.value.toUpperCase())} placeholder="Digite REINICIAR" /></label><div className="modal-actions"><button type="button" className="secondary-button" disabled={busy} onClick={() => setShowReset(false)}>Cancelar</button><button type="submit" className="danger-button" disabled={busy || confirmation !== 'REINICIAR'}>{busy ? 'Reiniciando...' : 'Confirmar reinicialização'}</button></div></form></section></div>}
+  </>
+}
 function Metric({ icon: Icon, label, value, note, tone }: { icon: LucideIcon; label: string; value: string; note: string; tone: string }) {
   return <section className="metric-card"><div className="metric-top"><span>{label}</span><div className={`metric-icon ${tone}`}><Icon size={18}/></div></div><strong>{value}</strong><small>{note}</small></section>
 }
