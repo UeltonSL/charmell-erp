@@ -4,7 +4,7 @@ import { Building2, Check, ChevronDown, Edit3, Package, Plus, Search, Truck, X }
 import { supabase } from '../lib/supabase'
 
 type Tab = 'products' | 'suppliers'
-type Supplier = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; email: string | null; phone: string | null; city: string | null; state: string | null; is_active: boolean }
+type Supplier = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; email: string | null; phone: string | null; city: string | null; state: string | null; notes: string | null; is_active: boolean }
 type Product = { id: string; code: string; name: string; description: string | null; product_type: string; category_id: string | null; unit_id: string; sale_price: number; minimum_stock: number; manages_lot: boolean; manages_expiration: boolean; is_active: boolean; average_cost: number; category?: { name: string } | null; unit?: { code: string } | null }
 type Option = { id: string; name: string; code?: string; category_type?: string }
 
@@ -41,7 +41,7 @@ export default function CatalogModule() {
     setCompanyId(membership.company_id)
     const [productResult, supplierResult, unitResult, categoryResult] = await Promise.all([
       supabase.from('products').select('id,code,name,description,product_type,category_id,unit_id,sale_price,minimum_stock,manages_lot,manages_expiration,is_active,average_cost,category:categories(name),unit:measure_units(code)').eq('company_id', membership.company_id).order('name'),
-      supabase.from('suppliers').select('id,name,trade_name,tax_id,contact_name,email,phone,city,state,is_active').eq('company_id', membership.company_id).order('name'),
+      supabase.from('suppliers').select('id,name,trade_name,tax_id,contact_name,email,phone,city,state,notes,is_active').eq('company_id', membership.company_id).order('name'),
       supabase.from('measure_units').select('id,code,name').eq('company_id', membership.company_id).eq('is_active', true).order('code'),
       supabase.from('categories').select('id,name,category_type').eq('company_id', membership.company_id).eq('is_active', true).order('name'),
     ])
@@ -73,7 +73,7 @@ export default function CatalogModule() {
 
   function editSupplier(item: Supplier) {
     setEditingId(item.id)
-    setSupplierForm({ name: item.name, trade_name: item.trade_name || '', tax_id: item.tax_id || '', contact_name: item.contact_name || '', email: item.email || '', phone: item.phone || '', city: item.city || '', state: item.state || '', notes: '' })
+    setSupplierForm({ name: item.name, trade_name: item.trade_name || '', tax_id: item.tax_id || '', contact_name: item.contact_name || '', email: item.email || '', phone: item.phone || '', city: item.city || '', state: item.state || '', notes: item.notes || '' })
     setShowForm(true)
     setError('')
     setNotice('')
