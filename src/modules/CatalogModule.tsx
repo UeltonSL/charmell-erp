@@ -141,7 +141,9 @@ export default function CatalogModule() {
         <label>Contato<input value={supplierForm.contact_name} onChange={e => setSupplierForm({ ...supplierForm, contact_name: e.target.value })}/></label>
         <label>Telefone<input value={supplierForm.phone} onChange={e => setSupplierForm({ ...supplierForm, phone: e.target.value })}/></label>
         <label>E-mail<input type="email" value={supplierForm.email} onChange={e => setSupplierForm({ ...supplierForm, email: e.target.value })}/></label>
-        <label>CEP<input value={supplierForm.postal_code} onChange={e => setSupplierForm({ ...supplierForm, postal_code: e.target.value })}/></label>\n        <label className="span-2">Endereço<input value={supplierForm.address} onChange={e => setSupplierForm({ ...supplierForm, address: e.target.value })}/></label>\n        <label>Cidade<input value={supplierForm.city} onChange={e => setSupplierForm({ ...supplierForm, city: e.target.value })}/></label>
+        <label>CEP<input value={supplierForm.postal_code} onChange={e => setSupplierForm({ ...supplierForm, postal_code: e.target.value })}/></label>
+        <label className="span-2">Endereço<input value={supplierForm.address} onChange={e => setSupplierForm({ ...supplierForm, address: e.target.value })}/></label>
+        <label>Cidade<input value={supplierForm.city} onChange={e => setSupplierForm({ ...supplierForm, city: e.target.value })}/></label>
         <label>UF<input maxLength={2} value={supplierForm.state} onChange={e => setSupplierForm({ ...supplierForm, state: e.target.value.toUpperCase() })}/></label>
         <label className="span-2">Observações<textarea rows={2} value={supplierForm.notes} onChange={e => setSupplierForm({ ...supplierForm, notes: e.target.value })}/></label>
         <div className="catalog-form-footer"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button className="primary-button" disabled={saving}>{saving ? 'Salvando...' : 'Salvar fornecedor'}</button></div>
