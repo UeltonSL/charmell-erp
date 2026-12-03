@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Boxes, CalendarDays,
-  CheckCircle2, ChevronDown, CircleHelp, ClipboardList, CreditCard, DollarSign,
+  CheckCircle2, ChevronDown, CircleHelp, ClipboardList, DollarSign,
   Factory, FileText, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
-  Search, Settings, ShoppingBag, ShoppingCart, Sparkles, Store, Truck, Users,
+  Search, Settings, ShoppingBag, ShoppingCart, Sparkles, Store, Truck,
   Wallet, X, RefreshCw, ShieldAlert, ShieldCheck,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
