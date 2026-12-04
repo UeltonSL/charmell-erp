@@ -344,8 +344,10 @@
 .stock-movement-filters{display:flex;align-items:center;gap:9px;flex:1;flex-wrap:wrap;min-width:0}
 .stock-movement-filters .catalog-search{flex:1 1 240px;min-width:210px}
 .stock-movement-filters .select-wrap select{min-width:145px;max-width:190px}
-.stock-date-filter{display:flex;align-items:center;gap:6px;color:#81877e;font-size:10px;font-weight:650;white-space:nowrap}
-.stock-date-filter input{height:37px;width:142px;border:1px solid #e8e9e2;border-radius:8px;padding:0 8px;background:#fff;color:#41473f;font:11px inherit}
+.stock-date-filter{display:flex;align-items:center;gap:7px;color:#62695f;font-size:10px;font-weight:650;white-space:nowrap}
+.stock-date-filter input{height:38px;width:150px;border:1px solid #e7e9e2;border-radius:8px;padding:0 10px;background:#fff;color:#343a33;font-family:inherit;font-size:11px;font-weight:400;outline:0;transition:border-color .15s,box-shadow .15s}
+.stock-date-filter input:focus{border-color:#8ba28a;box-shadow:0 0 0 3px #edf3ec}
+.stock-date-filter input:disabled{background:#f8f8f5;color:#a0a39c;cursor:not-allowed}
 .stock-clear-filters{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #e7e8e1;border-radius:8px;background:#fff;color:#777e74;padding:0 10px;font-size:10px;font-weight:650;white-space:nowrap}
 .stock-clear-filters:hover{background:#f6f7f3;color:#394a3a}
 .stock-filter-summary{font-size:10px;color:#92978e;margin:0 0 9px}
