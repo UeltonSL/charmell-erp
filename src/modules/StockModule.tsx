@@ -31,6 +31,9 @@ export default function StockModule(){
  const [tab,setTab]=useState<'overview'|'movements'|'inventory'>('overview')
  const [search,setSearch]=useState('')
  const [locationFilter,setLocationFilter]=useState('all')
+ const [movementTypeFilter,setMovementTypeFilter]=useState('all')
+ const [movementStartDate,setMovementStartDate]=useState('')
+ const [movementEndDate,setMovementEndDate]=useState('')
  const [showAdjustment,setShowAdjustment]=useState(false)
  const [direction,setDirection]=useState<'in'|'out'>('in')
  const [productId,setProductId]=useState('')
@@ -94,7 +97,14 @@ export default function StockModule(){
  const expiring=balances.filter(b=>Number(b.quantity_on_hand)>0&&b.expiration_date&&b.expiration_date>=todayDate&&b.expiration_date<=inThirty.toISOString().slice(0,10)&&locationMap.get(b.stock_location_id)?.location_type!=='partner')
  const expired=balances.filter(b=>Number(b.quantity_on_hand)>0&&b.expiration_date&&b.expiration_date<todayDate&&locationMap.get(b.stock_location_id)?.location_type!=='partner')
  const filteredRows=ownStockRows.map(r=>{const rows=balances.filter(b=>b.product_id===r.product.id&&locationMap.get(b.stock_location_id)?.location_type!=='partner'&&(locationFilter==='all'||b.stock_location_id===locationFilter));return {...r,quantity:rows.reduce((s,b)=>s+Number(b.quantity_on_hand||0),0),value:rows.reduce((s,b)=>s+Number(b.quantity_on_hand||0)*Number(b.unit_cost||0),0),lots:rows.filter(b=>Number(b.quantity_on_hand)>0).length}}).filter(r=>(locationFilter==='all'||balances.some(b=>b.product_id===r.product.id&&b.stock_location_id===locationFilter))&&[r.product.code,r.product.name,typeLabels[r.product.product_type]].join(' ').toLowerCase().includes(search.toLowerCase()))
- const movementRows=movements.filter(m=>(locationFilter==='all'||m.stock_location_id===locationFilter)&&[productMap.get(m.product_id)?.name,productMap.get(m.product_id)?.code,movementLabels[m.movement_type],m.notes].join(' ').toLowerCase().includes(search.toLowerCase()))
+ const movementRows=movements.filter(m=>{
+  const movementDate=m.created_at.slice(0,10)
+  return (locationFilter==='all'||m.stock_location_id===locationFilter)
+   &&(movementTypeFilter==='all'||m.movement_type===movementTypeFilter)
+   &&(!movementStartDate||movementDate>=movementStartDate)
+   &&(!movementEndDate||movementDate<=movementEndDate)
+   &&[productMap.get(m.product_id)?.name,productMap.get(m.product_id)?.code,movementLabels[m.movement_type],m.notes].join(' ').toLowerCase().includes(search.toLowerCase())
+ })
  const selectedProduct=productMap.get(productId)
  const selectedLots=balances.filter(b=>b.product_id===productId&&b.stock_location_id===locationId&&Number(b.quantity_on_hand)>0)
  const countLots=balances.filter(b=>b.stock_location_id===countLocationId&&productMap.has(b.product_id))
@@ -133,6 +143,7 @@ export default function StockModule(){
  }
 
  const movementFiltered=movementRows.slice(0,250)
+ const clearMovementFilters=()=>{setSearch('');setLocationFilter('all');setMovementTypeFilter('all');setMovementStartDate('');setMovementEndDate('')}
  return <div className="stock-module">
   <div className="welcome-row"><div><p className="eyebrow">CONTROLE • ESTOQUE E VALIDADE</p><h1>Estoque</h1><p className="muted">Acompanhe saldos, lotes, movimentações e inventários da operação.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={14}/> Atualizar</button></div>
   <div className="stock-tabs"><button className={tab==='overview'?'active':''} onClick={()=>setTab('overview')}><Boxes size={15}/> Visão geral</button><button className={tab==='movements'?'active':''} onClick={()=>setTab('movements')}><ArrowDownRight size={15}/> Movimentações</button><button className={tab==='inventory'?'active':''} onClick={()=>setTab('inventory')}><ClipboardCheck size={15}/> Inventário</button></div>
@@ -154,7 +165,18 @@ export default function StockModule(){
     <section className="catalog-table-card"><div className="table-scroll"><table className="catalog-table"><thead><tr><th>Produto</th><th>Tipo</th><th>Saldo total</th><th>Estoque mínimo</th><th>Lotes ativos</th><th>Valor estimado</th><th>Status</th></tr></thead><tbody>{filteredRows.map(r=><tr key={r.product.id}><td><strong>{r.product.name}</strong><small>{r.product.code}</small></td><td>{typeLabels[r.product.product_type]||'Outro'}</td><td><strong>{qty(r.quantity)} {r.product.unit?.code||''}</strong></td><td>{qty(Number(r.product.minimum_stock))}</td><td>{r.lots}</td><td>{money(r.value)}</td><td><span className={r.quantity<=0?'status-inactive':r.quantity<=Number(r.product.minimum_stock)?'status-pending':'status-active'}>{r.quantity<=0?'Sem estoque':r.quantity<=Number(r.product.minimum_stock)?'Estoque baixo':'Normal'}</span></td></tr>)}</tbody></table></div>{!filteredRows.length&&<div className="catalog-empty">Nenhum produto encontrado.</div>}</section>
    </>}
    {tab==='movements'&&<>
-    <div className="catalog-toolbar"><div className="catalog-actions"><label className="catalog-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto ou justificativa..."/></label><span className="select-wrap"><select value={locationFilter} onChange={e=>setLocationFilter(e.target.value)}><option value="all">Todos os locais</option>{ownLocations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></span></div>{canManage&&<button className="primary-button" onClick={openAdjustment}><Plus size={15}/> Ajustar estoque</button>}</div>
+    <div className="stock-movement-toolbar">
+     <div className="stock-movement-filters">
+      <label className="catalog-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto, código ou observação..."/></label>
+      <span className="select-wrap"><select value={locationFilter} onChange={e=>setLocationFilter(e.target.value)}><option value="all">Todos os locais</option>{ownLocations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></span>
+      <span className="select-wrap"><select value={movementTypeFilter} onChange={e=>setMovementTypeFilter(e.target.value)}><option value="all">Todos os tipos</option>{Object.entries(movementLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></span>
+      <label className="stock-date-filter"><span>De</span><input type="date" value={movementStartDate} max={movementEndDate||undefined} onChange={e=>setMovementStartDate(e.target.value)}/></label>
+      <label className="stock-date-filter"><span>Até</span><input type="date" value={movementEndDate} min={movementStartDate||undefined} onChange={e=>setMovementEndDate(e.target.value)}/></label>
+      <button className="stock-clear-filters" onClick={clearMovementFilters}><X size={13}/> Limpar filtros</button>
+     </div>
+     {canManage&&<button className="primary-button" onClick={openAdjustment}><Plus size={15}/> Ajustar estoque</button>}
+    </div>
+    <div className="stock-filter-summary">Exibindo {movementFiltered.length} de {movementRows.length} movimentações{movementRows.length>250?' (limite de 250 registros)':''}.</div>
     <section className="catalog-table-card"><div className="table-scroll"><table className="catalog-table"><thead><tr><th>Data / produto</th><th>Movimentação</th><th>Local</th><th>Lote</th><th>Quantidade</th><th>Custo</th><th>Observação</th></tr></thead><tbody>{movementFiltered.map(m=>{const p=productMap.get(m.product_id);const lot=balances.find(b=>b.lot_id===m.lot_id);return <tr key={m.id}><td><strong>{p?.name||'Produto'}</strong><small>{new Date(m.created_at).toLocaleString('pt-BR')}</small></td><td>{movementLabels[m.movement_type]||m.movement_type}</td><td>{locationMap.get(m.stock_location_id)?.name||'—'}</td><td>{lot?.lot_code||'—'}</td><td className={Number(m.quantity_delta)>=0?'stock-positive':'stock-negative'}>{Number(m.quantity_delta)>0?'+':''}{qty(Number(m.quantity_delta))} {p?.unit?.code||''}</td><td>{money(Number(m.unit_cost)*Math.abs(Number(m.quantity_delta)))}</td><td>{m.notes||'—'}</td></tr>})}</tbody></table></div>{!movementFiltered.length&&<div className="catalog-empty">Nenhuma movimentação encontrada.</div>}</section>
    </>}
    {tab==='inventory'&&<>
