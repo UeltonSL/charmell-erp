@@ -11,14 +11,12 @@ type Sale = { id: string; sale_number: string; status: string; subtotal: number;
 type SaleLine = { product_id: string; quantity: string; unit_price: string }
 type PaymentLine = { payment_method: string; amount: string }
 const money = (v: number) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const today = () => new Date().toLocaleDateString('pt-BR')
 const dateTime = (v: string) => new Date(v).toLocaleString('pt-BR')
 const emptyLine = (): SaleLine => ({ product_id: '', quantity: '1', unit_price: '0' })
 const methods = [{ value: 'cash', label: 'Dinheiro' }, { value: 'pix', label: 'Pix' }, { value: 'debit_card', label: 'Cartão de débito' }, { value: 'credit_card', label: 'Cartão de crédito' }, { value: 'bank_transfer', label: 'Transferência' }, { value: 'other', label: 'Outro' }]
 const paymentLabel: Record<string,string> = { paid: 'Pago', partial: 'Parcial', unpaid: 'Pendente', cancelled: 'Cancelada', completed: 'Concluída' }
 
 export default function SalesModule() {
-  const [companyId, setCompanyId] = useState('')
   const [products, setProducts] = useState<Product[]>([])
   const [locations, setLocations] = useState<Location[]>([])
   const [balances, setBalances] = useState<Balance[]>([])
@@ -51,7 +49,6 @@ export default function SalesModule() {
     const { data: member, error: memberError } = await supabase.from('company_members').select('company_id').eq('user_id', userData.user.id).eq('is_active', true).single()
     if (memberError || !member) { setError('Empresa ativa não encontrada para este acesso.'); setLoading(false); return }
     const company = member.company_id as string
-    setCompanyId(company)
     const [productRes, locationRes, balanceRes, sessionRes, salesRes] = await Promise.all([
       supabase.from('products').select('id,code,name,sale_price,average_cost,unit:measure_units(code)').eq('company_id', company).eq('is_active', true).eq('product_type','finished').order('name'),
       supabase.from('stock_locations').select('id,name,location_type').eq('company_id',company).eq('is_active',true).in('location_type',['own','production']).order('name'),
