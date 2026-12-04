@@ -108,6 +108,7 @@ export default function PurchasesModule() {
       const { data, error: insertError } = await supabase.from('purchase_orders').insert(headerPayload).select('id').single()
       if (insertError || !data) { setSaving(false); setError(insertError?.message || 'Não foi possível criar a compra.'); return }
       purchaseId = data.id
+      setEditingId(purchaseId)
     }
     const itemPayload = items.map(item => ({ company_id: companyId, purchase_id: purchaseId, product_id: item.product_id, quantity: Number(item.quantity), unit_cost: Number(item.unit_cost), lot_code: item.lot_code.trim() || null, manufacture_date: item.manufacture_date || null, expiration_date: item.expiration_date || null, notes: item.notes.trim() || null }))
     const { error: itemsError } = await supabase.from('purchase_items').insert(itemPayload)
