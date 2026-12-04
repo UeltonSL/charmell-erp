@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertCircle, ArrowDownRight, ArrowUpRight, Boxes, CalendarClock, Check, ClipboardCheck, Clock3, Package, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { AlertCircle, ArrowDownRight, ArrowUpRight, Boxes, CalendarClock, Check, ClipboardCheck, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Product = { id:string; code:string; name:string; product_type:string; minimum_stock:number; manages_expiration:boolean; average_cost:number; unit?:{code:string}|null }
@@ -89,7 +89,6 @@ export default function StockModule(){
  const ownStockRows=stockRows
  const totalValue=balances.filter(b=>locationMap.get(b.stock_location_id)?.location_type!=='partner').reduce((s,b)=>s+Number(b.quantity_on_hand||0)*Number(b.unit_cost||0),0)
  const lowRows=ownStockRows.filter(r=>Number(r.product.minimum_stock)>0&&r.quantity<=Number(r.product.minimum_stock))
- const zeroRows=ownStockRows.filter(r=>r.quantity<=0)
  const todayDate=today()
  const inThirty=new Date();inThirty.setDate(inThirty.getDate()+30)
  const expiring=balances.filter(b=>Number(b.quantity_on_hand)>0&&b.expiration_date&&b.expiration_date>=todayDate&&b.expiration_date<=inThirty.toISOString().slice(0,10)&&locationMap.get(b.stock_location_id)?.location_type!=='partner')
@@ -118,12 +117,6 @@ export default function StockModule(){
   setSaving(false)
   if(rpcError){setError(rpcError.message);return}
   setShowAdjustment(false);setNotice('Ajuste registrado. O histórico foi preservado e o saldo atualizado.');await load()
- }
- function startCount(){
-  setError('');setNotice('')
-  const initial:Record<string,string>={}
-  countLots.forEach(b=>{initial[b.lot_id]=String(Number(b.quantity_on_hand||0))})
-  setCounted(initial);setCountNotes('');setTab('inventory')
  }
  async function submitCount(event:FormEvent){
   event.preventDefault()
