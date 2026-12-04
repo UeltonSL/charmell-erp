@@ -189,7 +189,7 @@ function SettingsModule({ isAdmin }: { isAdmin: boolean }) {
       <div className="settings-divider"/>
       <div className="reset-row"><div className="reset-copy"><span className="danger-eyebrow">AÇÃO DE MANUTENÇÃO</span><h3>Reiniciar / Começar do zero</h3><p>Apaga os dados operacionais e os cadastros de teste para iniciar uma nova rodada de testes ou preparar o primeiro uso.</p></div><button className="danger-button" disabled={!isAdmin} onClick={() => { setFeedback(null); setShowReset(true) }}><RefreshCw size={15}/> Reiniciar dados</button></div>
       <div className="preserve-note"><ShieldCheck size={17}/><div><strong>O que será preservado</strong><p>Empresa, usuário e acesso do administrador, unidades de medida, categorias, locais de estoque e configurações essenciais.</p></div></div>
-      <div className="delete-note"><ShieldAlert size={17}/><div><strong>O que será apagado</strong><p>Compras, ordens de produção, movimentações e lotes de estoque, produtos, fornecedores, parceiros e demais cadastros operacionais. Os próximos módulos serão incluídos no reset conforme forem desenvolvidos.</p></div></div>
+      <div className="delete-note"><ShieldAlert size={17}/><div><strong>O que será apagado</strong><p>Compras, ordens de produção, fichas técnicas, remessas e acertos de consignação, movimentações e lotes de estoque, produtos, fornecedores, parceiros e demais cadastros operacionais.</p></div></div>
       {!isAdmin && <p className="permission-note">Somente o usuário administrador pode executar esta ação.</p>}
       {feedback && <div className={'reset-feedback ' + feedback.type}>{feedback.message}</div>}
     </section>
