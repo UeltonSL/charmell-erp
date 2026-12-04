@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertCircle, Check, ChevronDown, ClipboardList, Edit3, Package, Plus, Search, ShoppingCart, Truck, X } from 'lucide-react'
+import { AlertCircle, Check, ChevronDown, ClipboardList, Edit3, Package, Plus, Search, ShoppingCart, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Supplier = { id: string; name: string }
