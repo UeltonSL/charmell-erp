@@ -296,3 +296,45 @@
 .report-positive{color:#15803d;font-weight:700}.report-negative{color:#b91c1c;font-weight:700}
 @media(max-width:950px){.reports-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.reports-toolbar>div{width:100%}.reports-toolbar label{flex:1;min-width:120px}.reports-toolbar .primary-button{width:100%;justify-content:center}.reports-card{padding:11px}.reports-tabs button{padding:9px 10px}}
+
+
+/* Estoque */
+.stock-module{display:flex;flex-direction:column;gap:17px}
+.stock-tabs{display:flex;gap:7px;flex-wrap:wrap;border-bottom:1px solid #eeede8;padding-bottom:10px}
+.stock-tabs button{display:flex;align-items:center;gap:7px;border:1px solid transparent;background:transparent;color:#7e847b;border-radius:9px;padding:10px 13px;font-size:11px;font-weight:700}
+.stock-tabs button.active{background:#edf2ed;border-color:#dce7dc;color:#35563d}
+.stock-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stock-metrics article{display:flex;flex-direction:column;gap:7px;background:#fff;border:1px solid #eeede8;border-radius:12px;padding:15px;min-width:0}
+.stock-metrics article span{font-size:10px;color:#82877e;font-weight:650}
+.stock-metrics article strong{font:700 21px Manrope,sans-serif;letter-spacing:-.5px;overflow-wrap:anywhere}
+.stock-metrics article small{font-size:9px;color:#a0a39c}
+.stock-alert-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stock-alert-card{background:#fff;border:1px solid #eeede8;border-radius:12px;padding:15px}
+.stock-alert-card>div{display:flex;align-items:center;gap:8px;color:#9b7548;margin-bottom:10px}
+.stock-alert-card>div strong{font-size:11px;color:#555c52}
+.stock-alert-card.expiry>div{color:#b36b58}
+.stock-alert-card p{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-top:1px solid #f0f0eb;padding:9px 0 0;margin:9px 0 0;font-size:10px}
+.stock-alert-card p span{color:#565d54}
+.stock-alert-card p b{color:#8d7552;text-align:right;font-size:9px;white-space:nowrap}
+.stock-alert-card small{font-size:10px;color:#9da198}
+.stock-positive{color:#2e7a49;font-weight:700}.stock-negative{color:#b64e42;font-weight:700}
+.stock-inventory-panel{background:#fff;border:1px solid #eeede8;border-radius:12px;padding:17px}
+.stock-inventory-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:14px}
+.stock-inventory-heading h2,.stock-inventory-panel h2{font:700 14px Manrope,sans-serif;margin:0;color:#353b34}
+.stock-inventory-heading p{font-size:10px;line-height:1.6;color:#92968e;max-width:620px;margin:5px 0 0}
+.stock-inventory-heading .select-wrap select{min-width:190px}
+.stock-count-input{width:115px;max-width:100%;height:34px;border:1px solid #e8e9e2;border-radius:7px;padding:0 8px;font-size:11px;color:#333;background:#fff}
+.stock-count-footer{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;padding-top:15px}
+.stock-count-footer label{display:flex;flex-direction:column;gap:6px;flex:1;font-size:10px;font-weight:650;color:#6d746b}
+.stock-count-footer input{height:38px;border:1px solid #e8e9e2;border-radius:8px;padding:0 10px;font-size:11px}
+.stock-adjust-modal{width:min(570px,100%);max-height:92vh;overflow:auto}
+.stock-adjust-form{display:flex;flex-direction:column;gap:12px;margin-top:15px}
+.stock-adjust-form label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#62695f}
+.stock-adjust-form input,.stock-adjust-form select,.stock-adjust-form textarea{width:100%;min-height:38px;border:1px solid #e7e8e1;border-radius:8px;padding:8px 10px;background:#fff;color:#363b35;font-size:11px}
+.stock-adjust-form textarea{resize:vertical}
+.stock-direction{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stock-direction button{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #e6e8e1;background:#fff;border-radius:8px;padding:10px;color:#777d74;font-size:11px;font-weight:700}
+.stock-direction button.selected{border-color:#9ab29a;background:#eff5ed;color:#355b3d}
+.stock-adjust-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:950px){.stock-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.stock-alert-grid{grid-template-columns:1fr}.stock-inventory-heading{flex-direction:column}.stock-inventory-heading .select-wrap,.stock-inventory-heading select{width:100%}.stock-count-footer{align-items:stretch;flex-direction:column}.stock-count-footer .primary-button{width:100%}.stock-adjust-grid{grid-template-columns:1fr}.stock-tabs button{padding:9px 10px}}
