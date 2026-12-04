@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertCircle, Check, ChevronDown, ClipboardList, Edit3, History, Plus, RefreshCw, Search, X } from 'lucide-react'
+import { AlertCircle, Check, ChevronDown, ClipboardList, Edit3, History, Plus, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Product = { id: string; code: string; name: string; product_type: string; unit_id: string; average_cost: number; is_active: boolean; unit?: { code: string } | null }
@@ -174,7 +174,6 @@ export default function RecipesModule() {
     <section className="catalog-table-card">
       {loading ? <div className="catalog-empty">Carregando fichas técnicas...</div> : filteredRecipes.length ? <div className="table-scroll"><table className="catalog-table recipe-table"><thead><tr><th>Produto acabado</th><th>Versão</th><th>Rendimento</th><th>Custo da receita</th><th>Custo unitário</th><th>Status</th><th>Ações</th></tr></thead><tbody>{filteredRecipes.map(recipe => {
         const product = productById.get(recipe.product_id)
-        const recipeItems = itemsFor(recipe.id)
         return <tr key={recipe.id}>
           <td><strong>{product?.name || 'Produto não encontrado'}</strong><small>{product?.code || '—'} • {recipeVersionCount(recipe.product_id)} versão(ões)</small></td>
           <td>v{recipe.version}</td><td>{quantity(recipe.yield_quantity)} {product?.unit?.code || ''}</td><td>{money(Number(recipe.total_cost))}</td><td><strong>{money(Number(recipe.unit_cost))}</strong></td><td><span className="status-active">Atual</span></td>
