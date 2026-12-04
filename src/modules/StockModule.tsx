@@ -12,7 +12,7 @@ const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',cu
 const qty=(v:number)=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:4})
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const dateLabel=(v:string|null)=>v?new Date(v+'T12:00:00').toLocaleDateString('pt-BR'):'—'
-const movementLabels:Record<string,string>={purchase_receipt:'Entrada de compra',production_consumption:'Consumo na produção',production_output:'Saída/entrada da produção',sale:'Venda',consignment_out:'Envio para consignação',consignment_return:'Retorno de consignação',adjustment_in:'Ajuste de entrada',adjustment_out:'Ajuste de saída',transfer_in:'Transferência recebida',transfer_out:'Transferência enviada',waste:'Perda / descarte',return:'Devolução de venda'}
+const movementLabels:Record<string,string>={purchase_receipt:'Entrada de compra',production_consumption:'Consumo na produção',production_output:'Entrada da produção',sale:'Venda',consignment_out:'Envio para consignação',consignment_return:'Retorno de consignação',adjustment_in:'Ajuste de entrada',adjustment_out:'Ajuste de saída',transfer_in:'Transferência recebida',transfer_out:'Transferência enviada',waste:'Perda / descarte',return:'Devolução de venda'}
 const typeLabels:Record<string,string>={ingredient:'Insumo',packaging:'Embalagem',finished:'Produto acabado',other:'Outro'}
 
 export default function StockModule(){
