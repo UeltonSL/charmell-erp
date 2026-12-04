@@ -14,6 +14,7 @@ import PurchasesModule from './modules/PurchasesModule'
 import RecipesModule from './modules/RecipesModule'
 import ProductionModule from './modules/ProductionModule'
 import ConsignmentModule from './modules/ConsignmentModule'
+import SalesModule from './modules/SalesModule'
 
 type Section = { label: string; icon: LucideIcon; group: string }
 const sections: Section[] = [
@@ -140,7 +141,7 @@ function App() {
         </header>
 
         <div className="page-content">
-          {active === 'Produtos' ? <CatalogModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <>
+          {active === 'Vendas e caixa' ? <SalesModule/> : active === 'Produtos' ? <CatalogModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <>
             <div className="welcome-row"><div><p className="eyebrow">QUINTA-FEIRA • GESTÃO DO NEGÓCIO</p><h1>Visão geral</h1><p className="muted">Acompanhe os principais indicadores da sua operação.</p></div><div className="welcome-tag"><Sparkles size={16}/> Seu negócio, em um só lugar</div></div>
             <div className="setup-banner"><div className="setup-banner-icon"><CheckCircle2 size={19}/></div><div><strong>Seu ambiente está pronto para ser configurado</strong><p>O painel está conectado à estrutura inicial. Os indicadores serão preenchidos quando os módulos operacionais estiverem ativos.</p></div><button onClick={() => setActive('Configurações')}>Configurar ambiente <ArrowUpRight size={15}/></button></div>
             <div className="section-heading"><div><h2>Resumo do negócio</h2><p>Indicadores do período atual</p></div><span className="period-label">Dados ainda não disponíveis</span></div>
