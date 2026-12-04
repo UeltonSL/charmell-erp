@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertCircle, BarChart3, Download, Factory, RefreshCw, ShoppingBag, Wallet } from 'lucide-react'
+import { AlertCircle, Download, Factory, RefreshCw, ShoppingBag, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Sale = { id:string; sale_number:string; status:string; subtotal:number; discount_amount:number; total_amount:number; created_at:string }
@@ -56,7 +56,7 @@ export default function ReportsModule(){
   }
   setSales(saleRows);setItems(itemRows);setEntries((entryRes.data||[]) as Entry[]);setPayments((paymentRes.data||[]) as Payment[])
   setProduction((productionRes.data||[]) as unknown as Production[]);setPurchases((purchaseRes.data||[]) as Purchase[])
-  setCompanyId(company);setLoading(false)
+  setLoading(false)
  },[from,to])
  useEffect(()=>{void load()},[load])
 
