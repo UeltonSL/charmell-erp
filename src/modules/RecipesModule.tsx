@@ -116,9 +116,12 @@ export default function RecipesModule() {
       setError('Selecione um insumo e informe uma quantidade maior que zero em cada linha.')
       return
     }
-    setSaving(true); setError('')
     if (!formProductId || Number(yieldQuantity) <= 0 || !components.length || components.some(name => !name.trim())) {
       setError('Informe o produto, o rendimento e nomes válidos para as etapas.')
+      return
+    }
+    if (new Set(components.map(name => name.trim().toLowerCase())).size !== components.length) {
+      setError('Cada etapa precisa ter um nome diferente.')
       return
     }
     setSaving(true); setError('')
