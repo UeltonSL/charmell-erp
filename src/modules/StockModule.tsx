@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { AlertCircle, ArrowDownRight, ArrowUpRight, Boxes, CalendarClock, Check, ClipboardCheck, Clock3, Package, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -81,19 +82,11 @@ export default function StockModule(){
  const productMap=useMemo(()=>new Map(products.map(p=>[p.id,p])),[products])
  const locationMap=useMemo(()=>new Map(locations.map(l=>[l.id,l])),[locations])
  const ownLocations=locations.filter(l=>l.location_type!=='partner')
- const stockRows=useMemo(()=>{
-  const map=new Map<string,{product:Product;quantity:number;value:number;lots:number;locations:Set<string>}>()
-  balances.forEach(b=>{
-   const p=productMap.get(b.product_id);if(!p)return
-   const old=map.get(p.id)||{product:p,quantity:0,value:0,lots:0,locations:new Set<string>()}
-   old.quantity+=Number(b.quantity_on_hand||0);old.value+=Number(b.quantity_on_hand||0)*Number(b.unit_cost||0)
-   if(Number(b.quantity_on_hand)>0)old.lots++
-   if(Number(b.quantity_on_hand)!==0)old.locations.add(b.stock_location_id)
-   map.set(p.id,old)
-  })
-  return [...map.values()].sort((a,b)=>a.product.name.localeCompare(b.product.name))
- },[balances,productMap])
- const ownStockRows=stockRows.map(r=>({...r,quantity:balances.filter(b=>b.product_id===r.product.id&&locationMap.get(b.stock_location_id)?.location_type!=='partner').reduce((s,b)=>s+Number(b.quantity_on_hand||0),0)}))
+ const stockRows=useMemo(()=>products.map(product=>{
+  const ownBalances=balances.filter(b=>b.product_id===product.id&&locationMap.get(b.stock_location_id)?.location_type!=='partner')
+  return {product,quantity:ownBalances.reduce((s,b)=>s+Number(b.quantity_on_hand||0),0),value:ownBalances.reduce((s,b)=>s+Number(b.quantity_on_hand||0)*Number(b.unit_cost||0),0),lots:ownBalances.filter(b=>Number(b.quantity_on_hand)>0).length,locations:new Set(ownBalances.filter(b=>Number(b.quantity_on_hand)!==0).map(b=>b.stock_location_id))}
+ }).sort((a,b)=>a.product.name.localeCompare(b.product.name)),[products,balances,locationMap])
+ const ownStockRows=stockRows
  const totalValue=balances.filter(b=>locationMap.get(b.stock_location_id)?.location_type!=='partner').reduce((s,b)=>s+Number(b.quantity_on_hand||0)*Number(b.unit_cost||0),0)
  const lowRows=ownStockRows.filter(r=>Number(r.product.minimum_stock)>0&&r.quantity<=Number(r.product.minimum_stock))
  const zeroRows=ownStockRows.filter(r=>r.quantity<=0)
@@ -111,7 +104,7 @@ export default function StockModule(){
  function openAdjustment(){
   setError('');setNotice('');setDirection('in');setAdjustQty('1');setLotId('');setLotCode('');setManufactureDate(todayDate);setExpirationDate('');setUnitCost('');setReason('');setShowAdjustment(true)
  }
- async function saveAdjustment(event:React.FormEvent){
+ async function saveAdjustment(event:FormEvent){
   event.preventDefault()
   if(!supabase||!companyId||!productId||!locationId||Number(adjustQty)<=0)return
   setSaving(true);setError('')
@@ -132,7 +125,7 @@ export default function StockModule(){
   countLots.forEach(b=>{initial[b.lot_id]=String(Number(b.quantity_on_hand||0))})
   setCounted(initial);setCountNotes('');setTab('inventory')
  }
- async function submitCount(event:React.FormEvent){
+ async function submitCount(event:FormEvent){
   event.preventDefault()
   if(!supabase||!companyId||!countLocationId||!countLots.length)return
   setSaving(true);setError('')
@@ -143,7 +136,7 @@ export default function StockModule(){
   setSaving(false)
   if(rpcError){setError(rpcError.message);return}
   setNotice('Inventário '+(data?.count_code||'')+' concluído. '+Number(data?.adjustments_made||0)+' ajuste(s) aplicado(s).')
-  await load();startCount()
+  await load();setCounted({})
  }
 
  const movementFiltered=movementRows.slice(0,250)
