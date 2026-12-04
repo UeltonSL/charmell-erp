@@ -4,7 +4,7 @@ import { AlertCircle, Check, ChevronDown, ClipboardList, Factory, PackageCheck, 
 import { supabase } from '../lib/supabase'
 
 type Product = { id: string; code: string; name: string; product_type: string; manages_expiration: boolean; unit?: { code: string } | null }
-type Recipe = { id: string; product_id: string; version: number; yield_quantity: number; total_cost: number; unit_cost: number }
+type Recipe = { id: string; product_id: string; version: number; yield_quantity: number; total_cost: number; unit_cost: number; is_current: boolean }
 type RecipeItem = { id: string; recipe_id: string; ingredient_product_id: string; quantity: number; recipe_unit_cost_snapshot: number; line_order: number; quantity_required?: number; quantity_consumed?: number; actual_total_cost?: number }
 type Location = { id: string; name: string; location_type: string }
 type Balance = { product_id: string; stock_location_id: string; quantity_on_hand: number; unit_cost: number }
@@ -51,7 +51,7 @@ export default function ProductionModule() {
     setCompanyId(membership.company_id)
     const [productResult, recipeResult, recipeItemResult, locationResult, balanceResult, orderResult] = await Promise.all([
       supabase.from('products').select('id,code,name,product_type,manages_expiration,unit:measure_units(code)').eq('company_id',membership.company_id),
-      supabase.from('recipes').select('id,product_id,version,yield_quantity,total_cost,unit_cost').eq('company_id',membership.company_id).eq('is_current',true),
+      supabase.from('recipes').select('id,product_id,version,yield_quantity,total_cost,unit_cost,is_current').eq('company_id',membership.company_id),
       supabase.from('recipe_items').select('id,recipe_id,ingredient_product_id,quantity,unit_cost_snapshot,line_order').eq('company_id',membership.company_id).order('line_order'),
       supabase.from('stock_locations').select('id,name,location_type').eq('company_id',membership.company_id).eq('is_active',true).in('location_type',['own','production']).order('name'),
       supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand,unit_cost').eq('company_id',membership.company_id),
@@ -77,7 +77,7 @@ export default function ProductionModule() {
   const productMap = useMemo(() => new Map(products.map(p=>[p.id,p])),[products])
   const recipeMap = useMemo(() => new Map(recipes.map(r=>[r.id,r])),[recipes])
   const locationMap = useMemo(() => new Map(locations.map(l=>[l.id,l])),[locations])
-  const selectedRecipe = recipeMap.get(recipeId)
+  const currentRecipes = recipes.filter(r=>r.is_current)\n  const selectedRecipe = recipeMap.get(recipeId)
   const selectedProduct = selectedRecipe ? productMap.get(selectedRecipe.product_id) : undefined
   const selectedItems = recipeItems.filter(i=>i.recipe_id===recipeId).sort((a,b)=>a.line_order-b.line_order)
   const planned = Number(plannedQuantity || 0)
@@ -93,7 +93,7 @@ export default function ProductionModule() {
   const filteredOrders = orders.filter(o=>(statusFilter==='all'||o.status===statusFilter) && [o.batch_code,productMap.get(o.product_id)?.name,productMap.get(o.product_id)?.code].join(' ').toLowerCase().includes(search.toLowerCase()))
 
   function openNew() {
-    setError(''); setNotice(''); setRecipeId(recipes[0]?.id || '')
+    setError(''); setNotice(''); setRecipeId(currentRecipes[0]?.id || '')
     setPlannedQuantity('1'); setManufactureDate(today()); setExpirationDate(''); setBatchCode(''); setNotes('')
     setShowForm(true)
   }
@@ -141,21 +141,21 @@ export default function ProductionModule() {
     <div className="purchase-summary">
       <div><span>Ordens em aberto</span><strong>{draftOrders}</strong></div>
       <div><span>Produções concluídas</span><strong>{completedOrders}</strong></div>
-      <div><span>Fichas técnicas ativas</span><strong>{recipes.length}</strong></div>
+      <div><span>Fichas técnicas ativas</span><strong>{currentRecipes.length}</strong></div>
       <div><span>Ordens registradas</span><strong>{orders.length}</strong></div>
     </div>
     <div className="catalog-toolbar">
       <div className="catalog-actions"><label className="catalog-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto ou lote..."/></label><span className="select-wrap"><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Todos os status</option><option value="draft">Em aberto</option><option value="completed">Concluídas</option><option value="cancelled">Canceladas</option></select><ChevronDown size={15}/></span></div>
-      <button className="primary-button" onClick={openNew} disabled={!recipes.length || locations.length<1}><Plus size={16}/> Nova ordem de produção</button>
+      <button className="primary-button" onClick={openNew} disabled={!currentRecipes.length || locations.length<1}><Plus size={16}/> Nova ordem de produção</button>
     </div>
     {notice && <div className="catalog-notice"><Check size={16}/>{notice}<button onClick={()=>setNotice('')} aria-label="Fechar aviso"><X size={15}/></button></div>}
     {error && <div className="catalog-error">{error}</div>}
-    {!recipes.length && !loading && <div className="purchase-warning"><AlertCircle size={16}/>Cadastre ao menos uma ficha técnica atual para abrir uma ordem de produção.</div>}
+    {!currentRecipes.length && !loading && <div className="purchase-warning"><AlertCircle size={16}/>Cadastre ao menos uma ficha técnica atual para abrir uma ordem de produção.</div>}
     {locations.length<1 && !loading && <div className="purchase-warning"><AlertCircle size={16}/>Cadastre ou ative um local de estoque próprio/produção para movimentar os materiais.</div>}
     {showForm && <section className="catalog-form-card purchase-form-card">
       <div className="catalog-form-heading"><div><h2>Nova ordem de produção</h2><p>A ordem guarda a composição e os custos da ficha técnica selecionada.</p></div><button className="icon-button" onClick={()=>setShowForm(false)} aria-label="Fechar formulário"><X size={17}/></button></div>
       <form onSubmit={createOrder} className="catalog-form-grid">
-        <label className="span-2">Produto / ficha técnica *<span className="select-wrap"><select required value={recipeId} onChange={e=>setRecipeId(e.target.value)}><option value="">Selecione</option>{recipes.map(r=>{const p=productMap.get(r.product_id);return <option key={r.id} value={r.id}>{p?.code} — {p?.name} (v{r.version})</option>})}</select><ChevronDown size={15}/></span></label>
+        <label className="span-2">Produto / ficha técnica *<span className="select-wrap"><select required value={recipeId} onChange={e=>setRecipeId(e.target.value)}><option value="">Selecione</option>{currentRecipes.map(r=>{const p=productMap.get(r.product_id);return <option key={r.id} value={r.id}>{p?.code} — {p?.name} (v{r.version})</option>})}</select><ChevronDown size={15}/></span></label>
         <label>Quantidade planejada *<input required type="number" min="0.0001" step="0.0001" value={plannedQuantity} onChange={e=>setPlannedQuantity(e.target.value)}/><small className="recipe-field-help">Na unidade do produto acabado.</small></label>
         <label>Lote de produção<input value={batchCode} onChange={e=>setBatchCode(e.target.value)} placeholder="Gerado automaticamente se vazio"/></label>
         <label>Local de consumo dos insumos *<span className="select-wrap"><select required value={sourceLocationId} onChange={e=>setSourceLocationId(e.target.value)}>{locations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><ChevronDown size={15}/></span></label>
@@ -177,7 +177,7 @@ export default function ProductionModule() {
         <td>{locationMap.get(order.source_stock_location_id)?.name || '—'} → {locationMap.get(order.output_stock_location_id)?.name || '—'}</td><td>{new Date(order.manufacture_date+'T12:00:00').toLocaleDateString('pt-BR')}</td>
         <td><span className={order.status==='completed'?'status-active':order.status==='cancelled'?'status-inactive':'status-pending'}>{statusLabel[order.status]}</span></td>
         <td><div className="table-actions">{order.status==='draft' && <><button title="Concluir produção" onClick={()=>{setCompleteOrderId(order.id);setProducedQuantity(String(order.planned_quantity));setError('')}}><PackageCheck size={15}/></button><button title="Cancelar ordem" onClick={()=>void cancelOrder(order.id)} disabled={saving}><X size={15}/></button></>}<button title="Ver materiais da ficha" onClick={()=>setExpandedId(expandedId===order.id?'':order.id)}><ClipboardList size={15}/></button></div></td>
-      </tr>})}</tbody></table></div> : <div className="catalog-empty"><Factory size={25}/><strong>Nenhuma ordem de produção</strong><span>Crie uma ordem para planejar o consumo dos insumos e a fabricação de um lote.</span><button className="primary-button" onClick={openNew} disabled={!recipes.length || !locations.length}><Plus size={15}/> Nova ordem</button></div>}
+      </tr>})}</tbody></table></div> : <div className="catalog-empty"><Factory size={25}/><strong>Nenhuma ordem de produção</strong><span>Crie uma ordem para planejar o consumo dos insumos e a fabricação de um lote.</span><button className="primary-button" onClick={openNew} disabled={!currentRecipes.length || !locations.length}><Plus size={15}/> Nova ordem</button></div>}
       {expandedId && <div className="recipe-detail-panel"><div className="recipe-detail-head"><strong>Materiais previstos na ordem</strong><button className="table-icon-button" onClick={()=>setExpandedId('')}><X size={15}/></button></div><div className="table-scroll"><table className="catalog-table"><thead><tr><th>Insumo / embalagem</th><th>Quantidade prevista</th><th>Custo na ficha</th></tr></thead><tbody>{orderItems(expandedId).map(item=>{const order=orders.find(o=>o.id===expandedId);const p=productMap.get(item.ingredient_product_id);const required=order?Number(item.quantity)*Number(order.planned_quantity)/Number(recipeMap.get(order.recipe_id)?.yield_quantity||1):0;return <tr key={item.id}><td><strong>{p?.name||'Insumo'}</strong><small>{p?.code||'—'}</small></td><td>{qty(required)} {p?.unit?.code||''}</td><td>{money(Number(item.quantity)*Number(item.recipe_unit_cost_snapshot))}</td></tr>})}</tbody></table></div><p className="catalog-footnote">A ordem preserva a ficha técnica usada na abertura. O custo efetivo é calculado pelos lotes realmente consumidos ao concluir a produção.</p></div>}
     </section>
     {completeOrderId && <div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setCompleteOrderId('')}}><section className="confirm-modal" role="dialog" aria-modal="true"><button className="modal-close" aria-label="Fechar" disabled={saving} onClick={()=>setCompleteOrderId('')}><X size={18}/></button><div className="modal-warning-icon"><PackageCheck size={22}/></div><p className="eyebrow">FINALIZAÇÃO DA PRODUÇÃO</p><h2>Concluir esta ordem?</h2><p className="modal-description">Ao confirmar, o sistema consumirá os insumos pelo critério FEFO (primeiro a vencer, primeiro a sair) e dará entrada no lote de produto acabado. Esta operação movimenta o estoque.</p><form onSubmit={completeOrder}><label className="confirm-label">Quantidade efetivamente produzida *<input type="number" min="0.0001" step="0.0001" required value={producedQuantity} onChange={e=>setProducedQuantity(e.target.value)}/></label><div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={()=>setCompleteOrderId('')}>Voltar</button><button type="submit" className="primary-button" disabled={saving||Number(producedQuantity)<=0}>{saving?'Concluindo...':'Confirmar produção'}</button></div></form></section></div>}
