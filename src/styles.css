@@ -366,3 +366,57 @@
 .recipe-stage-row>div strong{font-size:12px;color:#39473a}
 .recipe-stage-row button{height:34px}
 @media(max-width:760px){.recipe-stage-actions{width:100%}.recipe-stage-actions button{flex:1;justify-content:center}.recipe-stage-row{grid-template-columns:minmax(0,1fr) 34px}.recipe-stage-row>div{grid-column:1;grid-row:2;padding:0}.recipe-stage-row button{grid-column:2;grid-row:1 / span 2}}
+
+
+/* Ficha técnica: formulário mais compacto e organizado */
+.recipe-form-card{padding:16px}
+.recipe-form-card .catalog-form-heading{margin-bottom:12px}
+.recipe-form-card .catalog-form-heading h2{font-size:15px}
+.recipe-form-card .catalog-form-grid{gap:10px 12px}
+.recipe-form-card .catalog-form-grid>label{gap:5px}
+.recipe-form-card .catalog-form-grid input:not([type=checkbox]),
+.recipe-form-card .catalog-form-grid textarea,
+.recipe-form-card .catalog-form-grid select{min-height:35px;padding:7px 9px;font-size:11px}
+.recipe-form-card .catalog-form-grid textarea{min-height:58px}
+.recipe-form-card .recipe-items-heading{padding:2px 0 0;align-items:center}
+.recipe-form-card .recipe-items-heading p{max-width:520px;line-height:1.45}
+.recipe-stage-actions{flex-wrap:nowrap}
+.recipe-stage-actions .secondary-button{padding:8px 10px;font-size:10px}
+.recipe-stage-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.recipe-stage-row{grid-template-columns:minmax(0,1fr) auto 30px;gap:8px;padding:8px 9px;align-items:center}
+.recipe-stage-row label{gap:4px}
+.recipe-stage-row input{height:32px;min-width:0;width:100%;font-size:11px}
+.recipe-stage-row>div{padding:0;min-width:65px}
+.recipe-stage-row>div strong{font-size:11px}
+.recipe-stage-row button{height:30px;width:30px}
+.recipe-items-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+.recipe-item-card{padding:11px;background:#fff}
+.recipe-item-card .purchase-item-top{margin-bottom:8px}
+.recipe-item-card .purchase-item-top strong{font-size:10px;color:#596157}
+.recipe-item-card .catalog-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.recipe-item-card .catalog-form-grid>label{font-size:9px;min-width:0}
+.recipe-item-card .catalog-form-grid .span-2{grid-column:span 1}
+.recipe-item-card .catalog-form-grid>label:nth-child(5){grid-column:1/-1}
+.recipe-item-card .catalog-form-grid input:not([type=checkbox]),
+.recipe-item-card .catalog-form-grid select{min-height:33px;padding:6px 8px;font-size:10px}
+.recipe-item-card .select-wrap svg{top:9px}
+.recipe-line-total{margin-top:8px;padding-top:7px}
+.recipe-line-total strong{font-size:11px}
+.recipe-cost-panel{padding:11px 14px;gap:8px}
+.recipe-cost-panel strong{font-size:16px}
+.recipe-form-card .catalog-form-footer{padding-top:0}
+@media(max-width:900px){
+ .recipe-items-list{grid-template-columns:1fr}
+ .recipe-stage-list{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+ .recipe-form-card{padding:12px}
+ .recipe-form-card .catalog-form-grid{grid-template-columns:1fr}
+ .recipe-form-card .catalog-form-grid>.span-2{grid-column:span 1}
+ .recipe-form-card .recipe-items-heading{align-items:flex-start;flex-direction:column}
+ .recipe-stage-actions{width:100%;flex-wrap:wrap}
+ .recipe-stage-actions button{flex:1;justify-content:center}
+ .recipe-cost-panel{grid-template-columns:1fr}
+ .recipe-form-card .catalog-form-footer{flex-direction:column-reverse}
+ .recipe-form-card .catalog-form-footer button{width:100%}
+}
