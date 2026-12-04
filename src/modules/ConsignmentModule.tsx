@@ -135,6 +135,15 @@ export default function ConsignmentModule() {
     setQuantities({}); setPaidAmount('0'); await load()
   }
 
+  async function dispatchDraft(id: string) {
+    if (!supabase) return
+    setSaving(true); setError('')
+    const { error: err } = await supabase.rpc('dispatch_consignment', { p_remittance_id:id })
+    setSaving(false)
+    if (err) setError(err.message)
+    else { setNotice('Remessa enviada e estoque transferido para o parceiro.'); await load() }
+  }
+
   async function togglePartner(p: Partner) {
     if (!supabase) return
     const { error: err } = await supabase.from('partners').update({ is_active:!p.is_active }).eq('id',p.id).eq('company_id',companyId)
@@ -193,7 +202,7 @@ export default function ConsignmentModule() {
     </section>}
 
     {loading ? <section className="catalog-table-card"><div className="catalog-empty">Carregando consignações...</div></section> : tab==='partners' ? <section className="catalog-table-card">{filteredPartners.length ? <div className="table-scroll"><table className="catalog-table"><thead><tr><th>Parceiro</th><th>Contato</th><th>Remuneração</th><th>Acerto</th><th>Status</th><th></th></tr></thead><tbody>{filteredPartners.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small>{p.trade_name||'—'}</small></td><td>{p.contact_name||p.phone||p.email||'—'}</td><td>{p.commission_type==='fixed_per_unit'?money(Number(p.commission_value))+' / un.':Number(p.commission_value).toLocaleString('pt-BR')+'%'}</td><td>{{weekly:'Semanal',biweekly:'Quinzenal',monthly:'Mensal',other:'Outra'}[p.settlement_frequency]}</td><td><span className={p.is_active?'status-active':'status-inactive'}>{p.is_active?'Ativo':'Inativo'}</span></td><td><div className="table-actions"><button onClick={()=>startPartner(p)} title="Editar"><Edit3 size={15}/></button><button onClick={()=>void togglePartner(p)} title={p.is_active?'Inativar':'Reativar'}>{p.is_active?<X size={15}/>:<Check size={15}/>}</button></div></td></tr>)}</tbody></table></div>:<div className="catalog-empty"><Store size={25}/><strong>Nenhum parceiro cadastrado</strong><span>Cadastre os estabelecimentos que receberão seus produtos.</span><button className="primary-button" onClick={()=>startPartner()}><Plus size={15}/> Cadastrar parceiro</button></div>}</section>
-    : tab==='remittances' ? <section className="catalog-table-card">{remittances.length?<div className="table-scroll"><table className="catalog-table"><thead><tr><th>Remessa</th><th>Parceiro</th><th>Data</th><th>Itens</th><th>Status</th></tr></thead><tbody>{remittances.map(r=><tr key={r.id}><td><strong>{r.remittance_code}</strong></td><td>{r.partner?.name||'—'}</td><td>{new Date(r.created_at).toLocaleDateString('pt-BR')}</td><td>{r.items?.map(i=>i.product?.name+' ('+qty(Number(i.quantity_sent))+')').join(', ')||'—'}</td><td><span className={r.status==='sent'?'status-active':'status-inactive'}>{r.status==='sent'?'Enviada':r.status==='draft'?'Rascunho':'Cancelada'}</span></td></tr>)}</tbody></table></div>:<div className="catalog-empty"><Package size={25}/><strong>Nenhuma remessa registrada</strong><span>As remessas enviadas aos parceiros aparecerão aqui.</span></div>}</section>
+    : tab==='remittances' ? <section className="catalog-table-card">{remittances.length?<div className="table-scroll"><table className="catalog-table"><thead><tr><th>Remessa</th><th>Parceiro</th><th>Data</th><th>Itens</th><th>Status</th><th></th></tr></thead><tbody>{remittances.map(r=><tr key={r.id}><td><strong>{r.remittance_code}</strong></td><td>{r.partner?.name||'—'}</td><td>{new Date(r.created_at).toLocaleDateString('pt-BR')}</td><td>{r.items?.map(i=>i.product?.name+' ('+qty(Number(i.quantity_sent))+')').join(', ')||'—'}</td><td><span className={r.status==='sent'?'status-active':'status-inactive'}>{r.status==='sent'?'Enviada':r.status==='draft'?'Rascunho':'Cancelada'}</span></td><td>{r.status==='draft' && <button className="text-action" disabled={saving} onClick={()=>void dispatchDraft(r.id)}><Send size={14}/> Enviar</button>}</td></tr>)}</tbody></table></div>:<div className="catalog-empty"><Package size={25}/><strong>Nenhuma remessa registrada</strong><span>As remessas enviadas aos parceiros aparecerão aqui.</span></div>}</section>
     : <section className="catalog-table-card">
       <div className="catalog-form-card" style={{margin:0,border:0,boxShadow:'none'}}>
         <form onSubmit={settle} className="catalog-form-grid">
