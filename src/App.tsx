@@ -11,7 +11,8 @@ import type { LucideIcon } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import CatalogModule from './modules/CatalogModule'
 import PurchasesModule from './modules/PurchasesModule'
-import RecipesModule from './modules/RecipesModule'\nimport ProductionModule from './modules/ProductionModule'
+import RecipesModule from './modules/RecipesModule'
+import ProductionModule from './modules/ProductionModule'
 
 type Section = { label: string; icon: LucideIcon; group: string }
 const sections: Section[] = [
