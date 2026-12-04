@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Check, Edit3, Package, Plus, Search, Send, Store, Wallet, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Partner = { id: string; name: string; trade_name: string | null; contact_name: string | null; phone: string | null; email: string | null; commission_type: 'fixed_per_unit' | 'percentage'; commission_value: number; settlement_frequency: string; is_active: boolean; notes: string | null }
+type Partner = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; phone: string | null; email: string | null; postal_code: string | null; address: string | null; city: string | null; state: string | null; commission_type: 'fixed_per_unit' | 'percentage'; commission_value: number; settlement_frequency: string; is_active: boolean; notes: string | null }
 type Location = { id: string; name: string; location_type: string }
 type Product = { id: string; name: string; code: string; sale_price: number; manages_expiration: boolean; unit?: { code: string } | null }
 type Lot = { lot_id: string; product_id: string; stock_location_id: string; lot_code: string; expiration_date: string | null; quantity_on_hand: number; unit_cost: number; product?: Product | null }
@@ -13,7 +13,7 @@ type Settlement = { id: string; settlement_code: string; gross_sales: number; pa
 const money = (n: number) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const qty = (n: number) => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 })
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-') }
-const emptyPartner = { name: '', trade_name: '', contact_name: '', phone: '', email: '', commission_type: 'fixed_per_unit' as const, commission_value: '0', settlement_frequency: 'weekly', notes: '' }
+const emptyPartner = { name: '', trade_name: '', tax_id: '', contact_name: '', phone: '', email: '', postal_code: '', address: '', city: '', state: '', commission_type: 'fixed_per_unit' as const, commission_value: '0', settlement_frequency: 'weekly', notes: '' }
 
 export default function ConsignmentModule() {
   const [tab, setTab] = useState<'partners' | 'remittances' | 'settlements'>('partners')
@@ -31,7 +31,7 @@ export default function ConsignmentModule() {
   const [notice, setNotice] = useState('')
   const [partnerFormOpen, setPartnerFormOpen] = useState(false)
   const [editingPartner, setEditingPartner] = useState('')
-  const [partnerForm, setPartnerForm] = useState<{ name: string; trade_name: string; contact_name: string; phone: string; email: string; commission_type: 'fixed_per_unit' | 'percentage'; commission_value: string; settlement_frequency: string; notes: string }>(emptyPartner)
+  const [partnerForm, setPartnerForm] = useState<{ name: string; trade_name: string; tax_id: string; contact_name: string; phone: string; email: string; postal_code: string; address: string; city: string; state: string; commission_type: 'fixed_per_unit' | 'percentage'; commission_value: string; settlement_frequency: string; notes: string }>(emptyPartner)
   const [remittanceFormOpen, setRemittanceFormOpen] = useState(false)
   const [partnerId, setPartnerId] = useState('')
   const [sourceLocationId, setSourceLocationId] = useState('')
@@ -52,7 +52,7 @@ export default function ConsignmentModule() {
     const cid = membership.company_id as string
     setCompanyId(cid)
     const [p, l, pr, b, r, oi, st] = await Promise.all([
-      supabase.from('partners').select('id,name,trade_name,contact_name,phone,email,commission_type,commission_value,settlement_frequency,is_active,notes').eq('company_id', cid).order('name'),
+      supabase.from('partners').select('id,name,trade_name,tax_id,contact_name,phone,email,postal_code,address,city,state,commission_type,commission_value,settlement_frequency,is_active,notes').eq('company_id', cid).order('name'),
       supabase.from('stock_locations').select('id,name,location_type').eq('company_id', cid).eq('location_type', 'own').eq('is_active', true).order('name'),
       supabase.from('products').select('id,name,code,sale_price,manages_expiration,unit:measure_units(code)').eq('company_id', cid).eq('product_type', 'finished').eq('is_active', true).order('name'),
       supabase.from('stock_balances').select('lot_id,product_id,stock_location_id,lot_code,expiration_date,quantity_on_hand,unit_cost').eq('company_id', cid).gt('quantity_on_hand', 0),
@@ -83,7 +83,7 @@ export default function ConsignmentModule() {
 
   function startPartner(item?: Partner) {
     setEditingPartner(item?.id || '')
-    setPartnerForm(item ? { name:item.name, trade_name:item.trade_name||'', contact_name:item.contact_name||'', phone:item.phone||'', email:item.email||'', commission_type:item.commission_type, commission_value:String(item.commission_value), settlement_frequency:item.settlement_frequency, notes:item.notes||'' } : emptyPartner)
+    setPartnerForm(item ? { name:item.name, trade_name:item.trade_name||'', tax_id:item.tax_id||'', contact_name:item.contact_name||'', phone:item.phone||'', email:item.email||'', postal_code:item.postal_code||'', address:item.address||'', city:item.city||'', state:item.state||'', commission_type:item.commission_type, commission_value:String(item.commission_value), settlement_frequency:item.settlement_frequency, notes:item.notes||'' } : emptyPartner)
     setPartnerFormOpen(true); setError(''); setNotice('')
   }
 
@@ -91,7 +91,7 @@ export default function ConsignmentModule() {
     e.preventDefault()
     if (!supabase || !companyId) return
     setSaving(true); setError('')
-    const payload = { company_id:companyId, name:partnerForm.name.trim(), trade_name:partnerForm.trade_name||null, contact_name:partnerForm.contact_name||null, phone:partnerForm.phone||null, email:partnerForm.email||null, commission_type:partnerForm.commission_type, commission_value:Number(partnerForm.commission_value||0), settlement_frequency:partnerForm.settlement_frequency, notes:partnerForm.notes||null }
+    const payload = { company_id:companyId, name:partnerForm.name.trim(), trade_name:partnerForm.trade_name||null, tax_id:partnerForm.tax_id||null, postal_code:partnerForm.postal_code||null, address:partnerForm.address||null, city:partnerForm.city||null, state:partnerForm.state.toUpperCase()||null, contact_name:partnerForm.contact_name||null, phone:partnerForm.phone||null, email:partnerForm.email||null, commission_type:partnerForm.commission_type, commission_value:Number(partnerForm.commission_value||0), settlement_frequency:partnerForm.settlement_frequency, notes:partnerForm.notes||null }
     const result = editingPartner ? await supabase.from('partners').update(payload).eq('id',editingPartner).eq('company_id',companyId) : await supabase.from('partners').insert(payload)
     setSaving(false)
     if (result.error) { setError(result.error.message); return }
@@ -169,10 +169,10 @@ export default function ConsignmentModule() {
       <div className="catalog-form-heading"><div><h2>{editingPartner?'Editar':'Novo'} parceiro</h2><p>Defina os dados de contato e a remuneração comercial deste parceiro.</p></div><button className="icon-button" onClick={()=>setPartnerFormOpen(false)}><X size={17}/></button></div>
       <form onSubmit={savePartner} className="catalog-form-grid">
         <label>Nome / Razão social *<input required value={partnerForm.name} onChange={e=>setPartnerForm({...partnerForm,name:e.target.value})}/></label>
-        <label>Nome fantasia<input value={partnerForm.trade_name} onChange={e=>setPartnerForm({...partnerForm,trade_name:e.target.value})}/></label>
+        <label>Nome fantasia<input value={partnerForm.trade_name} onChange={e=>setPartnerForm({...partnerForm,trade_name:e.target.value})}/></label>\n        <label>CPF / CNPJ<input value={partnerForm.tax_id} onChange={e=>setPartnerForm({...partnerForm,tax_id:e.target.value})}/></label>
         <label>Contato<input value={partnerForm.contact_name} onChange={e=>setPartnerForm({...partnerForm,contact_name:e.target.value})}/></label>
         <label>Telefone<input value={partnerForm.phone} onChange={e=>setPartnerForm({...partnerForm,phone:e.target.value})}/></label>
-        <label>E-mail<input type="email" value={partnerForm.email} onChange={e=>setPartnerForm({...partnerForm,email:e.target.value})}/></label>
+        <label>E-mail<input type="email" value={partnerForm.email} onChange={e=>setPartnerForm({...partnerForm,email:e.target.value})}/></label>\n        <label>CEP<input value={partnerForm.postal_code} onChange={e=>setPartnerForm({...partnerForm,postal_code:e.target.value})}/></label>\n        <label className="span-2">Endereço<input value={partnerForm.address} onChange={e=>setPartnerForm({...partnerForm,address:e.target.value})}/></label>\n        <label>Cidade<input value={partnerForm.city} onChange={e=>setPartnerForm({...partnerForm,city:e.target.value})}/></label>\n        <label>UF<input maxLength={2} value={partnerForm.state} onChange={e=>setPartnerForm({...partnerForm,state:e.target.value.toUpperCase()})}/></label>
         <label>Modelo de remuneração<select value={partnerForm.commission_type} onChange={e=>setPartnerForm({...partnerForm,commission_type:e.target.value as 'fixed_per_unit'|'percentage'})}><option value="fixed_per_unit">Valor fixo por unidade</option><option value="percentage">Percentual sobre a venda</option></select></label>
         <label>{partnerForm.commission_type==='fixed_per_unit'?'Comissão por unidade (R$)':'Comissão (%)'}<input type="number" min="0" step="0.01" required value={partnerForm.commission_value} onChange={e=>setPartnerForm({...partnerForm,commission_value:e.target.value})}/></label>
         <label>Frequência de acerto<select value={partnerForm.settlement_frequency} onChange={e=>setPartnerForm({...partnerForm,settlement_frequency:e.target.value})}><option value="weekly">Semanal</option><option value="biweekly">Quinzenal</option><option value="monthly">Mensal</option><option value="other">Outra</option></select></label>
