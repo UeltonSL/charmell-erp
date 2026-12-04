@@ -15,7 +15,6 @@ const today = () => { const d = new Date(); return [d.getFullYear(), String(d.ge
 const statusLabel: Record<string,string> = { draft: 'Em aberto', completed: 'Concluída', cancelled: 'Cancelada' }
 
 export default function ProductionModule() {
-  const [companyId, setCompanyId] = useState('')
   const [products, setProducts] = useState<Product[]>([])
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [recipeItems, setRecipeItems] = useState<RecipeItem[]>([])
@@ -48,7 +47,6 @@ export default function ProductionModule() {
     if (userError || !userData.user) { setError('Não foi possível identificar o usuário conectado.'); setLoading(false); return }
     const { data: membership, error: membershipError } = await supabase.from('company_members').select('company_id').eq('user_id', userData.user.id).eq('is_active', true).single()
     if (membershipError || !membership) { setError('Não encontramos uma empresa ativa vinculada a este acesso.'); setLoading(false); return }
-    setCompanyId(membership.company_id)
     const [productResult, recipeResult, recipeItemResult, locationResult, balanceResult, orderResult] = await Promise.all([
       supabase.from('products').select('id,code,name,product_type,manages_expiration,unit:measure_units(code)').eq('company_id',membership.company_id),
       supabase.from('recipes').select('id,product_id,version,yield_quantity,total_cost,unit_cost,is_current').eq('company_id',membership.company_id),
@@ -77,7 +75,8 @@ export default function ProductionModule() {
   const productMap = useMemo(() => new Map(products.map(p=>[p.id,p])),[products])
   const recipeMap = useMemo(() => new Map(recipes.map(r=>[r.id,r])),[recipes])
   const locationMap = useMemo(() => new Map(locations.map(l=>[l.id,l])),[locations])
-  const currentRecipes = recipes.filter(r=>r.is_current)\n  const selectedRecipe = recipeMap.get(recipeId)
+  const currentRecipes = recipes.filter(r=>r.is_current)
+  const selectedRecipe = recipeMap.get(recipeId)
   const selectedProduct = selectedRecipe ? productMap.get(selectedRecipe.product_id) : undefined
   const selectedItems = recipeItems.filter(i=>i.recipe_id===recipeId).sort((a,b)=>a.line_order-b.line_order)
   const planned = Number(plannedQuantity || 0)
