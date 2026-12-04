@@ -26,7 +26,6 @@ export default function ReportsModule(){
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [tab,setTab]=useState<'sales'|'finance'|'production'>('sales')
- const [companyId,setCompanyId]=useState('')
 
  const load=useCallback(async()=>{
   if(!supabase)return
@@ -35,12 +34,12 @@ export default function ReportsModule(){
   if(userError||!userData.user){setError('Não foi possível identificar o usuário conectado.');setLoading(false);return}
   const {data:member,error:memberError}=await supabase.from('company_members').select('company_id').eq('user_id',userData.user.id).eq('is_active',true).single()
   if(memberError||!member){setError('Empresa ativa não encontrada para este acesso.');setLoading(false);return}
-  const company=member.company_id as string;setCompanyId(company)
+  const company=member.company_id as string
   const start=new Date(from+'T00:00:00').toISOString()
   const end=new Date(to+'T23:59:59.999').toISOString()
   const [saleRes,entryRes,paymentRes,productionRes,purchaseRes]=await Promise.all([
    supabase.from('sales').select('id,sale_number,status,subtotal,discount_amount,total_amount,created_at').eq('company_id',company).gte('created_at',start).lte('created_at',end).order('created_at',{ascending:false}).limit(1000),
-   supabase.from('financial_entries').select('id,direction,description,category,amount,due_date,is_cancelled').eq('company_id',company).gte('due_date',from).lte('due_date',to),
+   supabase.from('financial_entries').select('id,direction,description,category,amount,due_date,is_cancelled').eq('company_id',company),
    supabase.from('financial_payments').select('financial_entry_id,amount,paid_at').eq('company_id',company).gte('paid_at',from).lte('paid_at',to),
    supabase.from('production_orders').select('id,batch_code,produced_quantity,total_cost,unit_cost,status,completed_at,product:products(name)').eq('company_id',company).eq('status','completed').gte('completed_at',start).lte('completed_at',end).order('completed_at',{ascending:false}).limit(1000),
    supabase.from('purchase_orders').select('id,total_amount,status,received_at,purchased_at').eq('company_id',company).eq('status','received').gte('purchased_at',from).lte('purchased_at',to).limit(1000)
