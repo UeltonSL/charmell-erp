@@ -31,6 +31,8 @@ export default function SalesModule() {
   const [locationId, setLocationId] = useState('')
   const [lines, setLines] = useState<SaleLine[]>([emptyLine()])
   const [discount, setDiscount] = useState('0')
+  const [discountType, setDiscountType] = useState<'amount'|'percent'>('amount')
+  const [firstPaymentEdited, setFirstPaymentEdited] = useState(false)
   const [payments, setPayments] = useState<PaymentLine[]>([{ payment_method: 'cash', amount: '0' }])
   const [notes, setNotes] = useState('')
   const [openingAmount, setOpeningAmount] = useState('0')
@@ -73,17 +75,20 @@ export default function SalesModule() {
 
   const stockFor = (productId: string) => balances.filter(b=>b.product_id===productId && b.stock_location_id===locationId).reduce((sum,b)=>sum+Number(b.quantity_on_hand||0),0)
   const subtotal = lines.reduce((sum,line)=>sum+Math.max(0,Number(line.quantity||0))*Math.max(0,Number(line.unit_price||0)),0)
-  const discountValue = Math.max(0,Number(discount||0))
+  const discountInput = Math.max(0,Number(discount||0))
+  const discountValue = discountType==='percent' ? subtotal*Math.min(100,discountInput)/100 : discountInput
   const total = Math.max(0,subtotal-discountValue)
-  const paid = payments.reduce((sum,p)=>sum+Math.max(0,Number(p.amount||0)),0)
+  const effectivePayments = payments.map((p,i)=>i===0&&!firstPaymentEdited?{...p,amount:total.toFixed(2)}:p)
+  const paid = effectivePayments.reduce((sum,p)=>sum+Math.max(0,Number(p.amount||0)),0)
   const balance = Math.max(0,total-paid)
-  const cashPayments = payments.filter(p=>p.payment_method==='cash').reduce((sum,p)=>sum+Math.max(0,Number(p.amount||0)),0)
+  const cashPayments = effectivePayments.filter(p=>p.payment_method==='cash').reduce((sum,p)=>sum+Math.max(0,Number(p.amount||0)),0)
   const filteredSales = useMemo(()=>sales.filter(s=>[s.sale_number,paymentLabel[s.status]||s.status,paymentLabel[s.payment_status]||s.payment_status].join(' ').toLowerCase().includes(search.toLowerCase())),[sales,search])
 
   function updateLine(i:number,patch:Partial<SaleLine>) { setLines(old=>old.map((line,index)=>index===i?{...line,...patch}:line)) }
   function selectProduct(i:number,id:string) { const p=products.find(x=>x.id===id); updateLine(i,{product_id:id,unit_price:String(p?.sale_price||0)}) }
-  function updatePayment(i:number,patch:Partial<PaymentLine>) { setPayments(old=>old.map((p,index)=>index===i?{...p,...patch}:p)) }
-  function resetSale() { setLines([emptyLine()]);setDiscount('0');setPayments([{payment_method:'cash',amount:'0'}]);setNotes('') }
+  function updatePayment(i:number,patch:Partial<PaymentLine>) { if(i===0&&patch.amount!==undefined)setFirstPaymentEdited(true);setPayments(old=>old.map((p,index)=>index===i?{...p,...patch}:p)) }
+  function addPayment() { setPayments(old=>[...old,{payment_method:'pix',amount:balance.toFixed(2)}]) }
+  function resetSale() { setLines([emptyLine()]);setDiscount('0');setDiscountType('amount');setPayments([{payment_method:'cash',amount:'0'}]);setFirstPaymentEdited(false);setNotes('') }
 
   async function openCash(e:FormEvent) {
     e.preventDefault(); if(!supabase)return
@@ -115,6 +120,7 @@ export default function SalesModule() {
   async function finalizeSale(e:FormEvent) {
     e.preventDefault();if(!supabase||!session)return
     if(!lines.length||lines.some(l=>!l.product_id||Number(l.quantity)<=0||Number(l.unit_price)<0)){setError('Confira os produtos, quantidades e preços da venda.');return}
+    if(discountType==='percent'&&discountInput>100){setError('O desconto percentual não pode ultrapassar 100%.');return}
     if(discountValue>subtotal){setError('O desconto não pode ser maior que o subtotal.');return}
     if(paid>total){setError('Os pagamentos não podem superar o total da venda.');return}
     for(const line of lines){if(stockFor(line.product_id)<Number(line.quantity)){const p=products.find(x=>x.id===line.product_id);setError('Estoque insuficiente para '+(p?.name||'o produto')+'. Disponível: '+stockFor(line.product_id));return}}
@@ -154,7 +160,7 @@ export default function SalesModule() {
         <label className="sales-location">Local de saída<select value={locationId} onChange={e=>setLocationId(e.target.value)}>{locations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
         {lines.map((line,i)=>{const p=products.find(x=>x.id===line.product_id);return <div className="sales-line-card" key={i}>
           <div className="sales-line-top"><strong>Produto {i+1}</strong><button type="button" className="table-icon-button" disabled={lines.length===1} onClick={()=>setLines(old=>old.filter((_,index)=>index!==i))}><X size={15}/></button></div>
-          <div className="sales-line-grid"><label className="sales-product-select">Produto<select required value={line.product_id} onChange={e=>selectProduct(i,e.target.value)}><option value="">Selecione um produto</option>{products.map(prod=><option key={prod.id} value={prod.id}>{prod.code} — {prod.name}</option>)}</select></label>
+          <div className="sales-line-grid"><label className="sales-product-select">Produto<select required value={line.product_id} onChange={e=>selectProduct(i,e.target.value)}><option value="">Selecione um produto</option>{products.filter(prod=>stockFor(prod.id)>0).map(prod=><option key={prod.id} value={prod.id}>{prod.code} — {prod.name} · {stockFor(prod.id).toLocaleString('pt-BR',{maximumFractionDigits:4})} disponível</option>)}</select></label>
           <label>Quantidade<input required type="number" min="0.0001" step="0.0001" value={line.quantity} onChange={e=>updateLine(i,{quantity:e.target.value})}/></label>
           <label>Preço unitário (R$)<input required type="number" min="0" step="0.01" value={line.unit_price} onChange={e=>updateLine(i,{unit_price:e.target.value})}/></label></div>
           {p&&<div className="sales-stock-info"><span>Disponível: <strong>{stockFor(p.id).toLocaleString('pt-BR',{maximumFractionDigits:4})} {p.unit?.code||''}</strong></span><span>Subtotal: <strong>{money(Number(line.quantity||0)*Number(line.unit_price||0))}</strong></span></div>}
@@ -165,10 +171,10 @@ export default function SalesModule() {
       <aside className="sales-checkout-panel">
         <div className="sales-panel-heading"><div><h2>Resumo e pagamento</h2><p>Informe o desconto e os recebimentos.</p></div><CircleDollarSign size={20}/></div>
         <div className="sales-total-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
-        <label className="sales-discount">Desconto total (R$)<input type="number" min="0" step="0.01" value={discount} onChange={e=>setDiscount(e.target.value)}/></label>
+        <div className="sales-discount"><label>Desconto</label><div className="sales-discount-controls"><select aria-label="Tipo de desconto" value={discountType} onChange={e=>setDiscountType(e.target.value as 'amount'|'percent')}><option value="amount">Valor (R$)</option><option value="percent">Percentual (%)</option></select><input aria-label={discountType==='percent'?'Desconto percentual':'Desconto em reais'} type="number" min="0" max={discountType==='percent'?100:undefined} step={discountType==='percent'?'0.1':'0.01'} value={discount} onChange={e=>setDiscount(e.target.value)}/></div><small>Desconto aplicado: {money(discountValue)}</small></div>
         <div className="sales-total-row grand"><span>Total da venda</span><strong>{money(total)}</strong></div>
-        <div className="sales-payments-heading"><strong>Pagamentos</strong><button type="button" className="text-action" onClick={()=>setPayments(old=>[...old,{payment_method:'pix',amount:'0'}])}><Plus size={13}/> Adicionar</button></div>
-        {payments.map((p,i)=><div className="sales-payment-line" key={i}><select value={p.payment_method} onChange={e=>updatePayment(i,{payment_method:e.target.value})}>{methods.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select><input type="number" min="0" step="0.01" value={p.amount} onChange={e=>updatePayment(i,{amount:e.target.value})} aria-label="Valor do pagamento"/><button type="button" className="table-icon-button" disabled={payments.length===1} onClick={()=>setPayments(old=>old.filter((_,index)=>index!==i))}><X size={14}/></button></div>)}
+        <div className="sales-payments-heading"><strong>Pagamentos</strong><button type="button" className="text-action" onClick={addPayment}><Plus size={13}/> Adicionar</button></div>
+        {effectivePayments.map((p,i)=><div className="sales-payment-line" key={i}><select value={p.payment_method} onChange={e=>updatePayment(i,{payment_method:e.target.value})}>{methods.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select><input type="number" min="0" step="0.01" value={p.amount} onChange={e=>updatePayment(i,{amount:e.target.value})} aria-label="Valor do pagamento"/><button type="button" className="table-icon-button" disabled={payments.length===1} onClick={()=>setPayments(old=>old.filter((_,index)=>index!==i))}><X size={14}/></button></div>)}
         <div className="sales-payment-summary"><div><span>Recebido</span><strong>{money(paid)}</strong></div><div><span>Saldo pendente</span><strong>{money(balance)}</strong></div></div>
         {cashPayments>0&&<p className="sales-cash-hint"><Banknote size={14}/> {money(cashPayments)} em dinheiro será somado ao caixa.</p>}
         <button className="primary-button sales-finish" disabled={busy||!locationId||!lines.some(l=>l.product_id)}>{busy?'Processando venda...':'Concluir venda'}</button>
