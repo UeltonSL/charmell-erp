@@ -47,7 +47,7 @@ export default function PurchasesModule() {
     const [supplierRes, productRes, locationRes, purchaseRes, itemRes] = await Promise.all([
       supabase.from('suppliers').select('id,name').eq('company_id', company).eq('is_active', true).order('name'),
       supabase.from('products').select('id,code,name,product_type,unit_id,manages_expiration,unit:measure_units(code)').eq('company_id', company).eq('is_active', true).in('product_type', ['ingredient','packaging','other']).order('name'),
-      supabase.from('stock_locations').select('id,name,location_type').eq('company_id', company).eq('is_active', true).in('location_type', ['own']).order('name'),
+      supabase.from('stock_locations').select('id,name,location_type').eq('company_id', company).eq('is_active', true).in('location_type', ['own','production','quarantine']).order('name'),
       supabase.from('purchase_orders').select('id,document_number,purchased_at,status,total_amount,notes,supplier:suppliers(name)').eq('company_id', company).order('purchased_at', { ascending: false }).order('created_at', { ascending: false }),
       supabase.from('purchase_items').select('purchase_id,id').eq('company_id', company),
     ])
