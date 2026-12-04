@@ -7,7 +7,8 @@ type SaleItem = { sale_id:string; product_id:string; quantity:number; unit_price
 type Entry = { id:string; direction:'income'|'expense'; description:string; category:string; amount:number; due_date:string; is_cancelled:boolean }
 type Payment = { financial_entry_id:string; amount:number; paid_at:string }
 type Production = { id:string; batch_code:string; produced_quantity:number|null; total_cost:number; unit_cost:number; status:string; completed_at:string|null; product?:{name:string}|null }
-type Purchase = { id:string; total_amount:number; status:string; received_at:string|null; purchased_at:string }\ntype Consumption = { id:string; product_id:string; quantity_delta:number; unit_cost:number; created_at:string; product?:{name:string;code:string;product_type:string;unit?:{code:string}|null}|null }
+type Purchase = { id:string; total_amount:number; status:string; received_at:string|null; purchased_at:string }
+type Consumption = { id:string; product_id:string; quantity_delta:number; unit_cost:number; created_at:string; product?:{name:string;code:string;product_type:string;unit?:{code:string}|null}|null }
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const qty=(v:number)=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:3})
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -37,12 +38,13 @@ export default function ReportsModule(){
   const company=member.company_id as string
   const start=new Date(from+'T00:00:00').toISOString()
   const end=new Date(to+'T23:59:59.999').toISOString()
-  const [saleRes,entryRes,paymentRes,productionRes,purchaseRes]=await Promise.all([
+  const [saleRes,entryRes,paymentRes,productionRes,purchaseRes,consumptionRes]=await Promise.all([
    supabase.from('sales').select('id,sale_number,status,subtotal,discount_amount,total_amount,created_at').eq('company_id',company).gte('created_at',start).lte('created_at',end).order('created_at',{ascending:false}).limit(1000),
    supabase.from('financial_entries').select('id,direction,description,category,amount,due_date,is_cancelled').eq('company_id',company),
    supabase.from('financial_payments').select('financial_entry_id,amount,paid_at').eq('company_id',company).gte('paid_at',from).lte('paid_at',to),
    supabase.from('production_orders').select('id,batch_code,produced_quantity,total_cost,unit_cost,status,completed_at,product:products(name)').eq('company_id',company).eq('status','completed').gte('completed_at',start).lte('completed_at',end).order('completed_at',{ascending:false}).limit(1000),
-   supabase.from('purchase_orders').select('id,total_amount,status,received_at,purchased_at').eq('company_id',company).eq('status','received').gte('purchased_at',from).lte('purchased_at',to).limit(1000)
+   supabase.from('purchase_orders').select('id,total_amount,status,received_at,purchased_at').eq('company_id',company).eq('status','received').gte('purchased_at',from).lte('purchased_at',to).limit(1000),
+   supabase.from('stock_movements').select('id,product_id,quantity_delta,unit_cost,created_at,product:products(name,code,product_type,unit:measure_units(code))').eq('company_id',company).eq('movement_type','production_consumption').gte('created_at',start).lte('created_at',end).order('created_at',{ascending:false}).limit(5000)
   ])
   const firstError=saleRes.error||entryRes.error||paymentRes.error||productionRes.error||purchaseRes.error||consumptionRes.error
   if(firstError){setError(firstError.message);setLoading(false);return}
