@@ -14,7 +14,7 @@ const dateToday = () => { const d=new Date(); return [d.getFullYear(),String(d.g
 const monthStart = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),'01'].join('-') }
 const dateLabel = (v:string) => new Date(v+'T00:00:00').toLocaleDateString('pt-BR')
 const methods = [{value:'cash',label:'Dinheiro'},{value:'pix',label:'Pix'},{value:'debit_card',label:'Cartão de débito'},{value:'credit_card',label:'Cartão de crédito'},{value:'bank_transfer',label:'Transferência'},{value:'other',label:'Outro'}]
-const originLabel:Record<string,string> = {manual:'Manual',sale:'Venda',purchase:'Compra',consignment:'Consignação'}
+const originLabel:Record<string,string> = {manual:'Manual',sale:'Venda',purchase:'Compra',consignment:'Consignação',cash_movement:'Movimentação de caixa'}
 const methodLabel:Record<string,string> = Object.fromEntries(methods.map(m=>[m.value,m.label]))
 
 export default function FinanceModule() {
