@@ -163,7 +163,7 @@ export default function RecipesModule() {
         <div className="recipe-stages span-2">{components.map((name, index) => {
           const stageItems = draftItems.map((item, itemIndex) => ({ item, itemIndex })).filter(entry => entry.item.component_name === name)
           const stageTotal = stageItems.reduce((sum, entry) => sum + Number(entry.item.quantity || 0) * Number(productById.get(entry.item.product_id)?.average_cost || 0), 0)
-          return <section className="recipe-stage-card" key={`${index}-${name}`}>
+          return <section className="recipe-stage-card" key={index}>
             <div className="recipe-stage-card-head">
               <div className="recipe-stage-title"><span className="recipe-stage-number">{String(index + 1).padStart(2,'0')}</span><label><span>Nome da etapa</span><input aria-label="Nome da etapa" value={name} onChange={e => { const next = e.target.value; setComponents(current => current.map((value, i) => i === index ? next : value)); setDraftItems(current => current.map(item => item.component_name === name ? { ...item, component_name: next } : item)) }}/></label></div>
               <div className="recipe-stage-total"><small>Subtotal</small><strong>{money(stageTotal)}</strong></div>
