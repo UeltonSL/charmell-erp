@@ -76,7 +76,6 @@ export default function RecipesModule() {
   const yieldNumber = Number(yieldQuantity || 0)
   const draftUnitCost = yieldNumber > 0 ? draftTotal / yieldNumber : 0
   const missingCosts = draftItems.filter(item => item.product_id && Number(productById.get(item.product_id)?.average_cost || 0) <= 0).length
-  const componentTotals = components.map(name => ({ name, total: draftItems.filter(item => item.component_name === name).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(productById.get(item.product_id)?.average_cost || 0), 0) }))
 
   function startNew(productId = '') {
     setError(''); setNotice('')
