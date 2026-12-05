@@ -163,22 +163,30 @@ export default function RecipesModule() {
         <label>Rendimento da receita *<input required type="number" min="0.0001" step="0.0001" value={yieldQuantity} onChange={e => setYieldQuantity(e.target.value)}/><small className="recipe-field-help">Na unidade cadastrada no produto acabado.</small></label>
         <label>Unidade de saída<input readOnly value={productById.get(formProductId)?.unit?.code || 'Selecione o produto'}/></label>
         <label className="span-2">Modo de preparo<textarea rows={3} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Descreva as etapas de preparo..."/></label>
-        <div className="recipe-items-heading span-2"><div><h3>Etapas e ingredientes</h3><p>As etapas são opcionais. Use apenas “Geral” para uma receita simples ou separe massa, recheio, cobertura e outras partes.</p></div><div className="recipe-stage-actions"><button type="button" className="secondary-button" onClick={() => { const name = `Etapa ${components.length + 1}`; setComponents(current => [...current, name]); setDraftItems(current => [...current, emptyItem(name)]) }}><Plus size={14}/> Adicionar etapa</button><button type="button" className="secondary-button" onClick={() => setDraftItems(current => [...current, emptyItem(components[0] || 'Geral')])}><Plus size={14}/> Adicionar item</button></div></div>
-        <div className="recipe-stage-list span-2">{components.map((name, index) => <div className="recipe-stage-row" key={`${index}-${name}`}><label>Nome da etapa<input value={name} onChange={e => { const next = e.target.value; setComponents(current => current.map((value, i) => i === index ? next : value)); setDraftItems(current => current.map(item => item.component_name === name ? { ...item, component_name: next } : item)) }} /></label><div><span>Subtotal</span><strong>{money(componentTotals[index]?.total || 0)}</strong></div><button type="button" className="table-icon-button" disabled={components.length === 1} onClick={() => { const target = components[index === 0 ? 1 : 0]; setDraftItems(current => current.map(item => item.component_name === name ? { ...item, component_name: target } : item)); setComponents(current => current.filter((_, i) => i !== index)) }} title="Remover etapa"><X size={15}/></button></div>)}</div>
-        <div className="recipe-items-list span-2">{draftItems.map((item,index) => {
-          const product = productById.get(item.product_id)
-          const lineCost = Number(item.quantity || 0) * Number(product?.average_cost || 0)
-          return <div className="recipe-item-card" key={index}>
-            <div className="purchase-item-top"><strong>Item {index+1}</strong><button type="button" className="table-icon-button" disabled={draftItems.length === 1} onClick={() => setDraftItems(current => current.filter((_,i) => i !== index))} aria-label="Remover item"><X size={15}/></button></div>
-            <div className="catalog-form-grid">
-              <label>Etapa *<span className="select-wrap"><select required value={item.component_name} onChange={e => updateItem(index,{component_name:e.target.value})}>{components.map(name => <option key={name} value={name}>{name || 'Etapa sem nome'}</option>)}</select><ChevronDown size={15}/></span></label>
-              <label className="span-2">Insumo / embalagem *<span className="select-wrap"><select required value={item.product_id} onChange={e => updateItem(index,{product_id:e.target.value})}><option value="">Selecione</option>{ingredients.map(p => <option key={p.id} value={p.id}>{p.code} — {p.name} ({productTypeLabel[p.product_type]})</option>)}</select><ChevronDown size={15}/></span></label>
-              <label>Quantidade utilizada *<input required type="number" min="0.0001" step="0.0001" value={item.quantity} onChange={e => updateItem(index,{quantity:e.target.value})}/></label>
-              <label>Custo médio unitário<input readOnly value={money(Number(product?.average_cost || 0)) + (product?.unit?.code ? ' / ' + product.unit.code : '')}/></label>
-              <label className="span-2">Observação do item<input value={item.notes} onChange={e => updateItem(index,{notes:e.target.value})} placeholder="Opcional"/></label>
+        <div className="recipe-items-heading span-2"><div><h3>Composição da receita</h3><p>Organize os ingredientes dentro de cada etapa: massa, recheio, cobertura, calda ou finalização.</p></div><button type="button" className="secondary-button" onClick={() => { const name = `Etapa ${components.length + 1}`; setComponents(current => [...current, name]) }}><Plus size={14}/> Adicionar etapa</button></div>
+        <div className="recipe-stages span-2">{components.map((name, index) => {
+          const stageItems = draftItems.map((item, itemIndex) => ({ item, itemIndex })).filter(entry => entry.item.component_name === name)
+          const stageTotal = stageItems.reduce((sum, entry) => sum + Number(entry.item.quantity || 0) * Number(productById.get(entry.item.product_id)?.average_cost || 0), 0)
+          return <section className="recipe-stage-card" key={`${index}-${name}`}>
+            <div className="recipe-stage-card-head">
+              <div className="recipe-stage-title"><span className="recipe-stage-number">{String(index + 1).padStart(2,'0')}</span><label><span>Nome da etapa</span><input aria-label="Nome da etapa" value={name} onChange={e => { const next = e.target.value; setComponents(current => current.map((value, i) => i === index ? next : value)); setDraftItems(current => current.map(item => item.component_name === name ? { ...item, component_name: next } : item)) }}/></label></div>
+              <div className="recipe-stage-total"><small>Subtotal</small><strong>{money(stageTotal)}</strong></div>
+              <button type="button" className="table-icon-button" disabled={components.length === 1} onClick={() => { const target = components[index === 0 ? 1 : 0]; setDraftItems(current => current.map(item => item.component_name === name ? { ...item, component_name: target } : item)); setComponents(current => current.filter((_, i) => i !== index)) }} title="Remover etapa"><X size={15}/></button>
             </div>
-            <div className="recipe-line-total"><span>Custo deste item</span><strong>{money(lineCost)}</strong></div>
-          </div>
+            {stageItems.length > 0 ? <div className="recipe-stage-ingredients">{stageItems.map(({item,itemIndex}) => {
+              const product = productById.get(item.product_id)
+              const lineCost = Number(item.quantity || 0) * Number(product?.average_cost || 0)
+              return <div className="recipe-ingredient-row" key={itemIndex}>
+                <div className="recipe-ingredient-name"><span>Insumo / embalagem *</span><span className="select-wrap"><select required value={item.product_id} onChange={e => updateItem(itemIndex,{product_id:e.target.value})}><option value="">Selecione o insumo</option>{ingredients.map(p => <option key={p.id} value={p.id}>{p.code} — {p.name} ({productTypeLabel[p.product_type]})</option>)}</select><ChevronDown size={15}/></span></div>
+                <label>Quantidade *<input required type="number" min="0.0001" step="0.0001" value={item.quantity} onChange={e => updateItem(itemIndex,{quantity:e.target.value})}/></label>
+                <label>Custo unitário<input readOnly value={money(Number(product?.average_cost || 0)) + (product?.unit?.code ? ' / ' + product.unit.code : '')}/></label>
+                <div className="recipe-ingredient-cost"><small>Custo do item</small><strong>{money(lineCost)}</strong></div>
+                <label className="recipe-ingredient-note">Observação<input value={item.notes} onChange={e => updateItem(itemIndex,{notes:e.target.value})} placeholder="Opcional"/></label>
+                <button type="button" className="table-icon-button recipe-remove-ingredient" disabled={draftItems.length === 1} onClick={() => setDraftItems(current => current.filter((_,i) => i !== itemIndex))} aria-label="Remover ingrediente"><X size={15}/></button>
+              </div>
+            })}</div> : <p className="recipe-stage-empty">Nenhum ingrediente nesta etapa ainda.</p>}
+            <button type="button" className="recipe-add-ingredient" onClick={() => setDraftItems(current => [...current, emptyItem(name)])}><Plus size={14}/> Adicionar ingrediente nesta etapa</button>
+          </section>
         })}</div>
         <div className="recipe-cost-panel span-2"><div><span>Custo total da receita</span><strong>{money(draftTotal)}</strong></div><div><span>Custo por unidade produzida</span><strong>{money(draftUnitCost)}</strong></div></div>
         {missingCosts > 0 && <div className="purchase-warning span-2"><AlertCircle size={15}/>{missingCosts} item(ns) ainda sem custo médio registrado. Registre e receba uma compra para atualizar os custos antes de confiar neste cálculo.</div>}
