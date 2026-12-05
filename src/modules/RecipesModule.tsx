@@ -76,6 +76,7 @@ export default function RecipesModule() {
   const yieldNumber = Number(yieldQuantity || 0)
   const draftUnitCost = yieldNumber > 0 ? draftTotal / yieldNumber : 0
   const missingCosts = draftItems.filter(item => item.product_id && Number(productById.get(item.product_id)?.average_cost || 0) <= 0).length
+  const repeatedIngredientCount = new Set(draftItems.filter(item => item.product_id && draftItems.filter(other => other.product_id === item.product_id).length > 1).map(item => item.product_id)).size
 
   function startNew(productId = '') {
     setError(''); setNotice('')
@@ -107,10 +108,6 @@ export default function RecipesModule() {
   async function saveRecipe(event: FormEvent) {
     event.preventDefault()
     if (!supabase || !companyId) return
-    if (new Set(draftItems.map(item => item.product_id).filter(Boolean)).size !== draftItems.length) {
-      setError('Um mesmo insumo aparece mais de uma vez. Some as quantidades em uma única linha.')
-      return
-    }
     if (draftItems.some(item => !item.product_id || Number(item.quantity) <= 0)) {
       setError('Selecione um insumo e informe uma quantidade maior que zero em cada linha.')
       return
@@ -188,6 +185,7 @@ export default function RecipesModule() {
           </section>
         })}</div>
         <div className="recipe-cost-panel span-2"><div><span>Custo total da receita</span><strong>{money(draftTotal)}</strong></div><div><span>Custo por unidade produzida</span><strong>{money(draftUnitCost)}</strong></div></div>
+        {repeatedIngredientCount > 0 && <div className="purchase-warning span-2"><AlertCircle size={15}/>{repeatedIngredientCount} insumo(s) aparecem em mais de uma linha. Isso é permitido: o mesmo insumo pode ser usado em etapas diferentes e cada uso será calculado separadamente.</div>}
         {missingCosts > 0 && <div className="purchase-warning span-2"><AlertCircle size={15}/>{missingCosts} item(ns) ainda sem custo médio registrado. Registre e receba uma compra para atualizar os custos antes de confiar neste cálculo.</div>}
         <label className="span-2">Observações gerais<textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Opcional"/></label>
         <div className="catalog-form-footer"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button className="primary-button" disabled={saving || !formProductId || Number(yieldQuantity) <= 0 || !draftItems.length}>{saving ? 'Salvando...' : 'Salvar ficha técnica'}</button></div>
