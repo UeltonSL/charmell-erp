@@ -420,3 +420,32 @@
  .recipe-form-card .catalog-form-footer{flex-direction:column-reverse}
  .recipe-form-card .catalog-form-footer button{width:100%}
 }
+
+
+/* Ficha técnica: composição agrupada por etapa */
+.recipe-stages{display:flex;flex-direction:column;gap:12px}
+.recipe-stage-card{border:1px solid #e7e9e2;border-radius:12px;background:#fff;overflow:hidden}
+.recipe-stage-card-head{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#f6f8f4;border-bottom:1px solid #e9ece6}
+.recipe-stage-title{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.recipe-stage-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:8px;background:#e6eee3;color:#456348;font:700 11px Manrope,sans-serif}
+.recipe-stage-title label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;font-size:9px;color:#858d81}
+.recipe-stage-title input{width:100%;max-width:340px;min-height:34px;padding:6px 9px;border:1px solid #e1e5dc;border-radius:7px;background:#fff;color:#344236;font-size:12px;font-weight:650}
+.recipe-stage-total{display:flex;flex-direction:column;gap:3px;min-width:88px;text-align:right}
+.recipe-stage-total small,.recipe-ingredient-cost small{font-size:9px;color:#8a9186}
+.recipe-stage-total strong{font:700 13px Manrope,sans-serif;color:#3d6344}
+.recipe-stage-ingredients{padding:0 13px}
+.recipe-ingredient-row{display:grid;grid-template-columns:minmax(220px,2fr) minmax(90px,.7fr) minmax(125px,1fr) minmax(85px,.65fr) minmax(120px,1fr) 28px;align-items:end;gap:10px;padding:12px 0;border-bottom:1px solid #eff0ec}
+.recipe-ingredient-row>label,.recipe-ingredient-name{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:9px;color:#777f74}
+.recipe-ingredient-row input,.recipe-ingredient-row select{width:100%;min-width:0;min-height:34px;padding:6px 8px;border:1px solid #e5e8e1;border-radius:7px;background:#fff;color:#424a40;font-size:10px}
+.recipe-ingredient-row input[readonly]{background:#f7f8f5;color:#737c70}
+.recipe-ingredient-row .select-wrap{width:100%}
+.recipe-ingredient-cost{display:flex;flex-direction:column;gap:5px;padding-bottom:8px}
+.recipe-ingredient-cost strong{font-size:11px;color:#3e6244}
+.recipe-ingredient-note{grid-column:1/5}
+.recipe-ingredient-note input{max-width:100%}
+.recipe-remove-ingredient{margin-bottom:2px}
+.recipe-stage-empty{margin:0;padding:14px 16px;color:#969d92;font-size:10px}
+.recipe-add-ingredient{display:inline-flex;align-items:center;gap:6px;margin:10px 13px 12px;padding:7px 10px;border:1px dashed #cbd6c7;border-radius:7px;background:#fbfcfa;color:#4d6a4d;font-size:10px;font-weight:650}
+.recipe-add-ingredient:hover{background:#f1f6ef;border-color:#9db39a}
+@media(max-width:1000px){.recipe-ingredient-row{grid-template-columns:minmax(180px,2fr) minmax(85px,.8fr) minmax(120px,1fr) minmax(80px,.7fr) 28px}.recipe-ingredient-note{grid-column:1/4}}
+@media(max-width:700px){.recipe-stage-card-head{padding:10px}.recipe-stage-title{gap:7px}.recipe-stage-total{min-width:70px}.recipe-ingredient-row{grid-template-columns:1fr 1fr;gap:9px}.recipe-ingredient-name{grid-column:1/-1}.recipe-ingredient-cost{padding-bottom:0}.recipe-ingredient-note{grid-column:1/-1}.recipe-remove-ingredient{grid-column:2;justify-self:end}.recipe-stage-title input{max-width:none}}
