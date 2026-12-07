@@ -18,6 +18,7 @@ import SalesModule from './modules/SalesModule'
 import FinanceModule from './modules/FinanceModule'
 import ReportsModule from './modules/ReportsModule'
 import StockModule from './modules/StockModule'
+import DashboardModule from './modules/DashboardModule'
 
 type Section = { label: string; icon: LucideIcon; group: string }
 const sections: Section[] = [
@@ -144,22 +145,7 @@ function App() {
         </header>
 
         <div className="page-content">
-          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas e caixa' ? <SalesModule/> : active === 'Produtos' ? <CatalogModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <>
-            <div className="welcome-row"><div><p className="eyebrow">QUINTA-FEIRA • GESTÃO DO NEGÓCIO</p><h1>Visão geral</h1><p className="muted">Acompanhe os principais indicadores da sua operação.</p></div><div className="welcome-tag"><Sparkles size={16}/> Seu negócio, em um só lugar</div></div>
-            <div className="setup-banner"><div className="setup-banner-icon"><CheckCircle2 size={19}/></div><div><strong>Seu ambiente está pronto para ser configurado</strong><p>O painel está conectado à estrutura inicial. Os indicadores serão preenchidos quando os módulos operacionais estiverem ativos.</p></div><button onClick={() => setActive('Configurações')}>Configurar ambiente <ArrowUpRight size={15}/></button></div>
-            <div className="section-heading"><div><h2>Resumo do negócio</h2><p>Indicadores do período atual</p></div><span className="period-label">Dados ainda não disponíveis</span></div>
-            <div className="metrics-grid">
-              <Metric icon={DollarSign} label="Faturamento" value={currency(0)} note="Aguardando vendas" tone="green"/>
-              <Metric icon={ShoppingBag} label="Vendas realizadas" value="—" note="Módulo em preparação" tone="blue"/>
-              <Metric icon={ArrowDownRight} label="Despesas" value={currency(0)} note="Aguardando lançamentos" tone="orange"/>
-              <Metric icon={Wallet} label="Resultado" value="—" note="Calculado após integração" tone="purple"/>
-            </div>
-            <div className="dashboard-grid">
-              <section className="panel sales-panel"><div className="panel-heading"><div><h3>Visão financeira</h3><p>Entradas e saídas ao longo do tempo</p></div><span className="panel-chip">Sem movimentações</span></div><div className="empty-chart"><div className="chart-placeholder"><Activity size={27}/><strong>Seu gráfico aparecerá aqui</strong><span>Assim que houver vendas e lançamentos financeiros.</span></div><div className="chart-lines"><i/><i/><i/><i/></div></div></section>
-              <section className="panel quick-panel"><div className="panel-heading"><div><h3>Acesso rápido</h3><p>Atalhos para tarefas frequentes</p></div></div><div className="quick-links"><Quick icon={PackagePlus} label="Cadastrar produto" onClick={() => setActive('Produtos')}/><Quick icon={Truck} label="Registrar compra" onClick={() => setActive('Compras')}/><Quick icon={Factory} label="Nova produção" onClick={() => setActive('Produção')}/><Quick icon={Store} label="Enviar consignação" onClick={() => setActive('Consignação')}/></div></section>
-            </div>
-            <div className="bottom-grid"><section className="panel"><div className="panel-heading"><div><h3>Estoque em atenção</h3><p>Produtos com estoque baixo ou próximo do vencimento</p></div><button className="text-action" onClick={() => setActive('Estoque')}>Ver estoque <ArrowUpRight size={14}/></button></div><div className="empty-state"><Boxes size={22}/><span>Nenhum registro para exibir ainda.</span></div></section><section className="panel"><div className="panel-heading"><div><h3>Atividade recente</h3><p>Últimas movimentações do sistema</p></div><button className="text-action" onClick={() => setActive('Relatórios')}>Ver histórico <ArrowUpRight size={14}/></button></div><div className="empty-state"><Activity size={22}/><span>As movimentações aparecerão aqui.</span></div></section></div>
-          </> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
+          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas e caixa' ? <SalesModule/> : active === 'Produtos' ? <CatalogModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <DashboardModule onNavigate={setActive}/> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
           <footer className="app-footer"><span>© {new Date().getFullYear()} Charmell Gastronomia</span><span>Charmell ERP <b>•</b> Versão inicial 0.1.0</span></footer>
         </div>
       </main>
