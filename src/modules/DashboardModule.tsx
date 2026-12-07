@@ -23,6 +23,7 @@ const quantity = (value: number) => Number(value || 0).toLocaleString('pt-BR', {
 const isoDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
 const today = () => isoDate(new Date())
 const dateDaysAgo = (days: number) => { const date = new Date(); date.setDate(date.getDate() - days); return isoDate(date) }
+const nextDate = (value: string) => { const date = new Date(value + 'T12:00:00'); date.setDate(date.getDate() + 1); return isoDate(date) }
 const monthStart = () => { const date = new Date(); date.setDate(1); return isoDate(date) }
 const yearStart = () => { const date = new Date(); date.setMonth(0, 1); return isoDate(date) }
 const dateLabel = (value: string) => new Date(value + 'T12:00:00').toLocaleDateString('pt-BR')
@@ -83,11 +84,11 @@ export default function DashboardModule({ onNavigate }: { onNavigate: (section: 
     const [entryRes, paymentRes, saleRes, productRes, balanceRes, locationRes, orderRes, settlementRes, movementRes, cashRes] = await Promise.all([
       supabase.from('financial_entries').select('id,direction,is_cancelled').eq('company_id', cid),
       supabase.from('financial_payments').select('id,financial_entry_id,amount,paid_at').eq('company_id', cid).gte('paid_at', range.from).lte('paid_at', range.to).order('paid_at', { ascending: false }),
-      supabase.from('sales').select('id,sale_number,total_amount,created_at,status').eq('company_id', cid).gte('created_at', range.from + 'T00:00:00').lte('created_at', range.to + 'T23:59:59').is('cancelled_at', null).order('created_at', { ascending: false }),
+      supabase.from('sales').select('id,sale_number,total_amount,created_at,status').eq('company_id', cid).gte('created_at', range.from + 'T00:00:00').lt('created_at', nextDate(range.to) + 'T00:00:00').is('cancelled_at', null).order('created_at', { ascending: false }),
       supabase.from('products').select('id,name,code,product_type,minimum_stock,unit:measure_units(code)').eq('company_id', cid).eq('is_active', true).order('name'),
       supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand,expiration_date,lot_code').eq('company_id', cid),
       supabase.from('stock_locations').select('id,location_type').eq('company_id', cid).eq('is_active', true),
-      supabase.from('production_orders').select('id,batch_code,produced_quantity,status,created_at,completed_at,product:products(name)').eq('company_id', cid).order('created_at', { ascending: false }).limit(30),
+      supabase.from('production_orders').select('id,batch_code,produced_quantity,status,created_at,completed_at,product:products(name)').eq('company_id', cid).order('created_at', { ascending: false }),
       supabase.from('consignment_settlements').select('id,net_amount,paid_amount,status').eq('company_id', cid).in('status', ['open', 'partial']),
       supabase.from('stock_movements').select('id,movement_type,quantity_delta,created_at,product:products(name)').eq('company_id', cid).order('created_at', { ascending: false }).limit(20),
       supabase.from('cash_register_sessions').select('id,status').eq('company_id', cid).eq('status', 'open'),
@@ -151,21 +152,32 @@ export default function DashboardModule({ onNavigate }: { onNavigate: (section: 
   }), [settlements])
 
   const chart = useMemo<ChartPoint[]>(() => {
-    const span = Math.max(1, Math.round((new Date(range.to + 'T12:00:00').getTime() - new Date(range.from + 'T12:00:00').getTime()) / 86400000) + 1)
+    const fromDate = new Date(range.from + 'T12:00:00')
+    const toDate = new Date(range.to + 'T12:00:00')
+    const span = Math.max(1, Math.round((toDate.getTime() - fromDate.getTime()) / 86400000) + 1)
     const groupByMonth = span > 45
+    const includeYear = span > 365
     const buckets = new Map<string, ChartPoint>()
-    const cursor = new Date(range.from + 'T12:00:00')
-    const end = new Date(range.to + 'T12:00:00')
-    while (cursor <= end) {
-      const key = groupByMonth ? cursor.getFullYear() + '-' + String(cursor.getMonth() + 1).padStart(2, '0') : isoDate(cursor)
-      const label = groupByMonth ? cursor.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : cursor.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+    const cursor = new Date(fromDate)
+    if (groupByMonth) cursor.setDate(1)
+
+    while (cursor <= toDate) {
+      const key = groupByMonth
+        ? cursor.getFullYear() + '-' + String(cursor.getMonth() + 1).padStart(2, '0')
+        : isoDate(cursor)
+      const label = groupByMonth
+        ? cursor.toLocaleDateString('pt-BR', includeYear ? { month: 'short', year: '2-digit' } : { month: 'short' }).replace('.', '')
+        : cursor.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
       if (!buckets.has(key)) buckets.set(key, { label, income: 0, expense: 0 })
       if (groupByMonth) cursor.setMonth(cursor.getMonth() + 1)
       else cursor.setDate(cursor.getDate() + 1)
     }
+
     payments.forEach(payment => {
       const date = new Date(payment.paid_at + 'T12:00:00')
-      const key = groupByMonth ? date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') : payment.paid_at
+      const key = groupByMonth
+        ? date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0')
+        : payment.paid_at
       const bucket = buckets.get(key)
       const entry = entryMap.get(payment.financial_entry_id)
       if (!bucket || !entry || entry.is_cancelled) return
