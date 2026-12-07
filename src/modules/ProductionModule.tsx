@@ -80,11 +80,15 @@ export default function ProductionModule() {
   const selectedProduct = selectedRecipe ? productMap.get(selectedRecipe.product_id) : undefined
   const selectedItems = recipeItems.filter(i=>i.recipe_id===recipeId).sort((a,b)=>a.line_order-b.line_order)
   const planned = Number(plannedQuantity || 0)
-  const requirements = selectedRecipe ? selectedItems.map(item=>({
-    ...item,
-    required: Number(item.quantity)*planned/Number(selectedRecipe.yield_quantity),
-    product: productMap.get(item.ingredient_product_id),
-    available: balances.filter(b=>b.product_id===item.ingredient_product_id && b.stock_location_id===sourceLocationId).reduce((sum,b)=>sum+Number(b.quantity_on_hand),0),
+  const requirements = selectedRecipe ? Array.from(selectedItems.reduce((totals,item)=>{
+    const current = totals.get(item.ingredient_product_id) || 0
+    totals.set(item.ingredient_product_id,current+Number(item.quantity)*planned/Number(selectedRecipe.yield_quantity))
+    return totals
+  },new Map<string,number>()).entries()).map(([productId,required])=>({
+    productId,
+    required,
+    product: productMap.get(productId),
+    available: balances.filter(b=>b.product_id===productId && b.stock_location_id===sourceLocationId).reduce((sum,b)=>sum+Number(b.quantity_on_hand),0),
   })) : []
   const insufficientCount = requirements.filter(i=>i.required>i.available+0.00001).length
   const draftOrders = orders.filter(o=>o.status==='draft').length
@@ -164,7 +168,7 @@ export default function ProductionModule() {
         <label className="span-2">Observações<textarea rows={2} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Opcional"/></label>
         <div className="production-requirements span-2">
           <div className="production-requirements-head"><div><strong>Consumo previsto</strong><small>Calculado proporcionalmente à ficha técnica.</small></div><span>{selectedRecipe ? 'Rendimento base: '+qty(selectedRecipe.yield_quantity)+' '+(selectedProduct?.unit?.code||'') : 'Selecione uma ficha'}</span></div>
-          {requirements.length ? requirements.map(item=><div className="production-requirement" key={item.id}><span>{item.product?.name || 'Insumo'} <small>{item.product?.unit?.code || ''}</small></span><strong>{qty(item.required)}</strong><span className={item.available+0.00001>=item.required?'stock-ok':'stock-low'}>Disponível: {qty(item.available)}</span></div>) : <p className="catalog-footnote">Selecione uma ficha técnica para visualizar os materiais necessários.</p>}
+          {requirements.length ? requirements.map(item=><div className="production-requirement" key={item.productId}><span>{item.product?.name || 'Insumo'} <small>{item.product?.unit?.code || ''}</small></span><strong>{qty(item.required)}</strong><span className={item.available+0.00001>=item.required?'stock-ok':'stock-low'}>Disponível: {qty(item.available)}</span></div>) : <p className="catalog-footnote">Selecione uma ficha técnica para visualizar os materiais necessários.</p>}
           {insufficientCount>0 && <div className="purchase-warning"><AlertCircle size={15}/>{insufficientCount} item(ns) com estoque insuficiente no local escolhido. A ordem pode ser salva, mas não poderá ser concluída até a reposição ou transferência do estoque.</div>}
         </div>
         <div className="catalog-form-footer"><button type="button" className="secondary-button" onClick={()=>setShowForm(false)}>Cancelar</button><button className="primary-button" disabled={saving || !recipeId || planned<=0 || !sourceLocationId || !outputLocationId}>{saving?'Salvando...':'Salvar ordem'}</button></div>
