@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Boxes, CalendarDays,
-  CheckCircle2, ChevronDown, CircleHelp, ClipboardList, DollarSign,
-  Factory, FileText, LayoutDashboard, LogOut, Menu, Package, PackagePlus,
-  Search, Settings, ShoppingBag, ShoppingCart, Sparkles, Store, Truck,
-  Wallet, X, RefreshCw, ShieldAlert, ShieldCheck,
+  AlertTriangle, ArrowUpRight, Boxes, CalendarDays, ChevronDown, CircleHelp,
+  ClipboardList, Factory, FileText, LayoutDashboard, LogOut, Menu, Package,
+  Search, Settings, ShoppingBag, ShoppingCart, Store, Wallet, X, RefreshCw,
+  ShieldAlert, ShieldCheck,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
@@ -34,8 +33,6 @@ const sections: Section[] = [
   { label: 'Relatórios', icon: FileText, group: 'Gestão' },
   { label: 'Configurações', icon: Settings, group: 'Sistema' },
 ]
-
-const currency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 function Login({ onLogin }: { onLogin: () => void }) {
   const [email, setEmail] = useState('')
@@ -185,11 +182,5 @@ function SettingsModule({ isAdmin }: { isAdmin: boolean }) {
     </section>
     {showReset && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setShowReset(false) }}><section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="reset-title"><div className="modal-warning-icon"><AlertTriangle size={22}/></div><button className="modal-close" aria-label="Fechar" disabled={busy} onClick={() => setShowReset(false)}><X size={18}/></button><p className="danger-eyebrow">AÇÃO IRREVERSÍVEL</p><h2 id="reset-title">Reiniciar os dados da empresa?</h2><p className="modal-description">Todos os registros operacionais e cadastros listados nesta tela serão apagados. Esta ação não pode ser desfeita.</p><div className="modal-preserve"><strong>Continuarão intactos:</strong><span>Empresa, administrador, acesso, unidades, categorias e locais de estoque.</span></div><form onSubmit={resetData}><label className="confirm-label">Para confirmar, digite <strong>REINICIAR</strong><input autoFocus value={confirmation} onChange={e => setConfirmation(e.target.value.toUpperCase())} placeholder="Digite REINICIAR" /></label><div className="modal-actions"><button type="button" className="secondary-button" disabled={busy} onClick={() => setShowReset(false)}>Cancelar</button><button type="submit" className="danger-button" disabled={busy || confirmation !== 'REINICIAR'}>{busy ? 'Reiniciando...' : 'Confirmar reinicialização'}</button></div></form></section></div>}
   </>
-}
-function Metric({ icon: Icon, label, value, note, tone }: { icon: LucideIcon; label: string; value: string; note: string; tone: string }) {
-  return <section className="metric-card"><div className="metric-top"><span>{label}</span><div className={`metric-icon ${tone}`}><Icon size={18}/></div></div><strong>{value}</strong><small>{note}</small></section>
-}
-function Quick({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
-  return <button className="quick-link" onClick={onClick}><span><Icon size={17}/></span>{label}<ArrowUpRight size={14}/></button>
 }
 export default App
