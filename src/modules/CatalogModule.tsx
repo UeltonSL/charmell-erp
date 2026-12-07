@@ -5,11 +5,11 @@ import { supabase } from '../lib/supabase'
 
 type Tab = 'products' | 'suppliers'
 type Supplier = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; email: string | null; phone: string | null; postal_code: string | null; address: string | null; city: string | null; state: string | null; notes: string | null; is_active: boolean }
-type Product = { id: string; code: string; name: string; description: string | null; product_type: string; category_id: string | null; unit_id: string; sale_price: number; minimum_stock: number; manages_lot: boolean; manages_expiration: boolean; is_active: boolean; average_cost: number; category?: { name: string } | null; unit?: { code: string } | null }
+type Product = { id: string; code: string; name: string; description: string | null; product_type: string; category_id: string | null; unit_id: string; sale_price: number; minimum_stock: number; manages_lot: boolean; manages_expiration: boolean; is_active: boolean; average_cost: number; purchase_unit_label: string | null; purchase_unit_factor: number; category?: { name: string } | null; unit?: { code: string } | null }
 type Option = { id: string; name: string; code?: string; category_type?: string }
 
 const emptySupplier = { name: '', trade_name: '', tax_id: '', contact_name: '', email: '', phone: '', postal_code: '', address: '', city: '', state: '', notes: '' }
-const emptyProduct = { code: '', name: '', description: '', product_type: 'ingredient', category_id: '', unit_id: '', sale_price: '', minimum_stock: '0', manages_lot: true, manages_expiration: false }
+const emptyProduct = { code: '', name: '', description: '', product_type: 'ingredient', category_id: '', unit_id: '', sale_price: '', minimum_stock: '0', manages_lot: true, manages_expiration: false, purchase_unit_label: 'Unidade', purchase_unit_factor: '1' }
 const money = (v: number) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const typeLabel: Record<string, string> = { finished: 'Produto acabado', ingredient: 'Ingrediente', packaging: 'Embalagem', other: 'Outro material' }
 
@@ -40,7 +40,7 @@ export default function CatalogModule() {
     if (membershipError || !membership) { setError('Não encontramos uma empresa ativa vinculada a este acesso.'); setLoading(false); return }
     setCompanyId(membership.company_id)
     const [productResult, supplierResult, unitResult, categoryResult] = await Promise.all([
-      supabase.from('products').select('id,code,name,description,product_type,category_id,unit_id,sale_price,minimum_stock,manages_lot,manages_expiration,is_active,average_cost,category:categories(name),unit:measure_units(code)').eq('company_id', membership.company_id).order('name'),
+      supabase.from('products').select('id,code,name,description,product_type,category_id,unit_id,sale_price,minimum_stock,manages_lot,manages_expiration,is_active,average_cost,purchase_unit_label,purchase_unit_factor,category:categories(name),unit:measure_units(code)').eq('company_id', membership.company_id).order('name'),
       supabase.from('suppliers').select('id,name,trade_name,tax_id,contact_name,email,phone,postal_code,address,city,state,notes,is_active').eq('company_id', membership.company_id).order('name'),
       supabase.from('measure_units').select('id,code,name').eq('company_id', membership.company_id).eq('is_active', true).order('code'),
       supabase.from('categories').select('id,name,category_type').eq('company_id', membership.company_id).eq('is_active', true).order('name'),
@@ -81,7 +81,7 @@ export default function CatalogModule() {
 
   function editProduct(item: Product) {
     setEditingId(item.id)
-    setProductForm({ code: item.code, name: item.name, description: item.description || '', product_type: item.product_type, category_id: item.category_id || '', unit_id: item.unit_id, sale_price: String(item.sale_price ?? 0), minimum_stock: String(item.minimum_stock ?? 0), manages_lot: item.manages_lot, manages_expiration: item.manages_expiration })
+    setProductForm({ code: item.code, name: item.name, description: item.description || '', product_type: item.product_type, category_id: item.category_id || '', unit_id: item.unit_id, sale_price: String(item.sale_price ?? 0), minimum_stock: String(item.minimum_stock ?? 0), manages_lot: item.manages_lot, manages_expiration: item.manages_expiration, purchase_unit_label: item.purchase_unit_label || 'Unidade', purchase_unit_factor: String(item.purchase_unit_factor || 1) })
     setShowForm(true)
     setError('')
     setNotice('')
@@ -102,12 +102,13 @@ export default function CatalogModule() {
   async function saveProduct(event: FormEvent) {
     event.preventDefault()
     if (!supabase || !companyId) return
+    if (productForm.product_type !== 'finished' && (!Number.isFinite(Number(productForm.purchase_unit_factor)) || Number(productForm.purchase_unit_factor) <= 0 || !productForm.purchase_unit_label.trim())) { setError('Informe uma embalagem de compra e um conteúdo maior que zero.'); return }
     if (productForm.product_type === 'finished' && (!Number.isFinite(Number(productForm.sale_price)) || Number(productForm.sale_price) <= 0)) {
       setError('Informe um preço de venda maior que zero para o produto acabado.')
       return
     }
     setSaving(true); setError('')
-    const payload = { company_id: companyId, code: productForm.code.trim(), name: productForm.name.trim(), description: productForm.description || null, product_type: productForm.product_type, category_id: productForm.category_id || null, unit_id: productForm.unit_id, sale_price: productForm.product_type === 'finished' ? Number(productForm.sale_price) : 0, minimum_stock: Number(productForm.minimum_stock || 0), manages_lot: productForm.manages_lot, manages_expiration: productForm.manages_expiration }
+    const payload = { company_id: companyId, code: productForm.code.trim(), name: productForm.name.trim(), description: productForm.description || null, product_type: productForm.product_type, category_id: productForm.category_id || null, unit_id: productForm.unit_id, sale_price: productForm.product_type === 'finished' ? Number(productForm.sale_price) : 0, minimum_stock: Number(productForm.minimum_stock || 0), manages_lot: productForm.manages_lot, manages_expiration: productForm.manages_expiration, purchase_unit_label: productForm.product_type === 'finished' ? null : (productForm.purchase_unit_label.trim() || 'Unidade'), purchase_unit_factor: productForm.product_type === 'finished' ? 1 : Number(productForm.purchase_unit_factor || 1) }
     const result = editingId ? await supabase.from('products').update(payload).eq('id', editingId).eq('company_id', companyId) : await supabase.from('products').insert(payload)
     setSaving(false)
     if (result.error) { setError(result.error.message); return }
@@ -159,6 +160,7 @@ export default function CatalogModule() {
         <label>Categoria<span className="select-wrap"><select value={productForm.category_id} onChange={e => setProductForm({ ...productForm, category_id: e.target.value })}><option value="">Sem categoria</option>{availableCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select><ChevronDown size={15}/></span></label>
         {productForm.product_type === 'finished' && <label>Preço de venda (R$) *<input required type="number" min="0.01" step="0.01" value={productForm.sale_price} onChange={e => setProductForm({ ...productForm, sale_price: e.target.value })}/></label>}
         <label>Estoque mínimo<input type="number" min="0" step="0.001" value={productForm.minimum_stock} onChange={e => setProductForm({ ...productForm, minimum_stock: e.target.value })}/></label>
+        {productForm.product_type !== 'finished' && <><label>Embalagem padrão de compra<input required maxLength={40} value={productForm.purchase_unit_label} onChange={e => setProductForm({ ...productForm, purchase_unit_label: e.target.value })} placeholder="Ex.: Garrafa, pacote, lata"/></label><label>Conteúdo por embalagem ({units.find(u => u.id === productForm.unit_id)?.code || 'unidade de estoque'})<input required type="number" min="0.0001" step="0.0001" value={productForm.purchase_unit_factor} onChange={e => setProductForm({ ...productForm, purchase_unit_factor: e.target.value })}/><small>Ex.: garrafa de óleo com 900 ml = 900.</small></label></>}
         <label className="span-2">Descrição<textarea rows={2} value={productForm.description} onChange={e => setProductForm({ ...productForm, description: e.target.value })}/></label>
         <div className="catalog-checks"><label><input type="checkbox" checked={productForm.manages_lot} onChange={e => setProductForm({ ...productForm, manages_lot: e.target.checked })}/> Controlar por lote</label><label><input type="checkbox" checked={productForm.manages_expiration} onChange={e => setProductForm({ ...productForm, manages_expiration: e.target.checked, manages_lot: e.target.checked ? true : productForm.manages_lot })}/> Controlar validade</label></div>
         <div className="catalog-form-footer"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button className="primary-button" disabled={saving || !units.length}>{saving ? 'Salvando...' : 'Salvar produto'}</button></div>
