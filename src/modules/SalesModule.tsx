@@ -119,7 +119,7 @@ export default function SalesModule() {
   }
   async function finalizeSale(e:FormEvent) {
     e.preventDefault();if(!supabase||!session)return
-    if(!lines.length||lines.some(l=>!l.product_id||Number(l.quantity)<=0||Number(l.unit_price)<0)){setError('Confira os produtos, quantidades e preços da venda.');return}
+    if(!lines.length||lines.some(l=>!l.product_id||Number(l.quantity)<=0||Number(l.unit_price)<=0)){setError('Confira os produtos, quantidades e preços da venda.');return}
     if(discountType==='percent'&&discountInput>100){setError('O desconto percentual não pode ultrapassar 100%.');return}
     if(discountValue>subtotal){setError('O desconto não pode ser maior que o subtotal.');return}
     if(paid>total){setError('Os pagamentos não podem superar o total da venda.');return}
@@ -162,7 +162,7 @@ export default function SalesModule() {
           <div className="sales-line-top"><strong>Produto {i+1}</strong><button type="button" className="table-icon-button" disabled={lines.length===1} onClick={()=>setLines(old=>old.filter((_,index)=>index!==i))}><X size={15}/></button></div>
           <div className="sales-line-grid"><label className="sales-product-select">Produto<select required value={line.product_id} onChange={e=>selectProduct(i,e.target.value)}><option value="">Selecione um produto</option>{products.filter(prod=>stockFor(prod.id)>0).map(prod=><option key={prod.id} value={prod.id}>{prod.code} — {prod.name} · {stockFor(prod.id).toLocaleString('pt-BR',{maximumFractionDigits:4})} disponível</option>)}</select></label>
           <label>Quantidade<input required type="number" min="0.0001" step="0.0001" value={line.quantity} onChange={e=>updateLine(i,{quantity:e.target.value})}/></label>
-          <label>Preço unitário (R$)<input required type="number" min="0" step="0.01" value={line.unit_price} onChange={e=>updateLine(i,{unit_price:e.target.value})}/></label></div>
+          <label>Preço unitário (R$)<input required type="number" min="0.01" step="0.01" value={line.unit_price} onChange={e=>updateLine(i,{unit_price:e.target.value})}/></label></div>
           {p&&<div className="sales-stock-info"><span>Disponível: <strong>{stockFor(p.id).toLocaleString('pt-BR',{maximumFractionDigits:4})} {p.unit?.code||''}</strong></span><span>Subtotal: <strong>{money(Number(line.quantity||0)*Number(line.unit_price||0))}</strong></span></div>}
         </div>})}
         <button type="button" className="secondary-button" onClick={()=>setLines(old=>[...old,emptyLine()])}><Plus size={14}/> Adicionar produto</button>
