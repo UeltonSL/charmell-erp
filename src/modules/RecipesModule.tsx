@@ -151,7 +151,7 @@ export default function RecipesModule() {
         <label>Unidade de saída<input readOnly value={productById.get(formProductId)?.unit?.code || 'Selecione o produto'}/></label>
         <label className="span-2">Modo de preparo<textarea rows={3} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Descreva o modo de preparo..."/></label>
         <div className="recipe-items-heading span-2"><div><h3>Composição da receita</h3><p>Adicione ingredientes e embalagens na ordem desejada. O mesmo item pode aparecer em várias linhas.</p></div><button type="button" className="secondary-button" onClick={() => setDraftItems(current => [...current, emptyItem()])}><Plus size={14}/> Adicionar item</button></div>
-        <div className="recipe-flat-items span-2">{draftItems.map((item, itemIndex) => {
+        <div className="recipe-stage-ingredients span-2">{draftItems.map((item, itemIndex) => {
           const product = productById.get(item.product_id)
           const lineCost = Number(item.quantity || 0) * Number(product?.average_cost || 0)
           return <div className="recipe-ingredient-row" key={itemIndex}>
