@@ -24,7 +24,7 @@ Construir uma aplicação desktop-first, em português do Brasil, com operaçõe
 
 ## Regras centrais do negócio
 
-- Preço inicial de referência do brownie: **R$ 8,00**.
+- Preços de venda são configuráveis no cadastro de produtos acabados e nas condições comerciais; o sistema não fixa um preço padrão de varejo.
 - Operação inicial por consignação.
 - Parceiro recebe valor fixo por unidade vendida.
 - Acerto semanal.
