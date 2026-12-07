@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Boxes, CalendarDays,
+  AlertTriangle, ArrowDownRight, ArrowUpRight, Boxes, CalendarDays,
   CheckCircle2, Clock3, Factory, PackagePlus, RefreshCw, ShoppingBag, Store,
   Truck, Wallet, type LucideIcon,
 } from 'lucide-react'
@@ -47,7 +47,6 @@ export default function DashboardModule({ onNavigate }: { onNavigate: (section: 
   const [period, setPeriod] = useState<Period>('month')
   const [customFrom, setCustomFrom] = useState(monthStart())
   const [customTo, setCustomTo] = useState(today())
-  const [companyId, setCompanyId] = useState('')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -81,7 +80,6 @@ export default function DashboardModule({ onNavigate }: { onNavigate: (section: 
       setLoading(false); setRefreshing(false); return
     }
     const cid = member.company_id as string
-    setCompanyId(cid)
     const [entryRes, paymentRes, saleRes, productRes, balanceRes, locationRes, orderRes, settlementRes, movementRes, cashRes] = await Promise.all([
       supabase.from('financial_entries').select('id,direction,is_cancelled').eq('company_id', cid),
       supabase.from('financial_payments').select('id,financial_entry_id,amount,paid_at').eq('company_id', cid).gte('paid_at', range.from).lte('paid_at', range.to).order('paid_at', { ascending: false }),
@@ -162,8 +160,8 @@ export default function DashboardModule({ onNavigate }: { onNavigate: (section: 
       const key = groupByMonth ? cursor.getFullYear() + '-' + String(cursor.getMonth() + 1).padStart(2, '0') : isoDate(cursor)
       const label = groupByMonth ? cursor.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : cursor.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
       if (!buckets.has(key)) buckets.set(key, { label, income: 0, expense: 0 })
-      if (groupByMonth) cursor.setDate(1)
-      cursor.setDate(cursor.getDate() + (groupByMonth ? 1 : 1))
+      if (groupByMonth) cursor.setMonth(cursor.getMonth() + 1)
+      else cursor.setDate(cursor.getDate() + 1)
     }
     payments.forEach(payment => {
       const date = new Date(payment.paid_at + 'T12:00:00')
