@@ -94,3 +94,14 @@ O Charmell ERP possui base de front-end integrada ao cliente Supabase e código 
 - O Advisor de segurança aponta `auth_leaked_password_protection` desabilitado.
 - Nenhuma policy, grant ou configuração de autenticação foi modificada.
 - Prioridade de correção: aplicar autorização por papel no RLS, revogar EXECUTE desnecessário e habilitar proteção contra senhas vazadas.
+
+
+## Auditoria de rastreabilidade preliminar — 08/12/2026
+
+- Foram identificados 27 triggers em `public`; são majoritariamente controles operacionais e sincronizações entre módulos, não um histórico genérico de alterações.
+- `company_reset_history` é a tabela de auditoria específica encontrada e possui 1 registro na consulta.
+- Operações têm rastreabilidade parcial: vendas registram cancelamento, compras registram recebimento, produção registra criação/conclusão, estoque e caixa registram autor da movimentação, e consignação registra criação de remessas/acertos.
+- Cadastros como produtos, fornecedores e parceiros registram criação/atualização temporal, mas não identificam quem realizou a última edição nem guardam valores anteriores.
+- Não foi identificada uma trilha genérica de auditoria para mudanças de cadastros, preferências e alterações de permissões.
+- A auditoria completa deverá definir uma trilha com usuário, data/hora, ação, entidade, identificador, valores anterior/novo e justificativa, sem registrar dados secretos.
+- Backup automático e retenção ainda não foram verificados. A integração disponível não expõe a lista de backups nem o plano do projeto; confirmar no Dashboard em Database > Backups.
