@@ -85,6 +85,7 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
+  const [stockAlertLevel, setStockAlertLevel] = useState<'none' | 'warning' | 'critical'>('none')
 
   useEffect(() => {
     if (!supabase) { setSession(false); return }
@@ -105,6 +106,39 @@ function App() {
     void loadRole()
     return () => { active = false }
   }, [session])
+
+  useEffect(() => {
+    let activeRequest = true
+    async function loadStockAlerts() {
+      if (!supabase || !session) { setStockAlertLevel('none'); return }
+      const { data: userData } = await supabase.auth.getUser()
+      if (!userData.user) { setStockAlertLevel('none'); return }
+      const { data: member, error: memberError } = await supabase.from('company_members').select('company_id').eq('user_id', userData.user.id).eq('is_active', true).maybeSingle()
+      if (memberError || !member) { setStockAlertLevel('none'); return }
+      const companyId = member.company_id as string
+      const [productsRes, balancesRes, locationsRes] = await Promise.all([
+        supabase.from('products').select('id,minimum_stock').eq('company_id', companyId).eq('is_active', true),
+        supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand,expiration_date').eq('company_id', companyId),
+        supabase.from('stock_locations').select('id,location_type').eq('company_id', companyId).eq('is_active', true),
+      ])
+      if (!activeRequest) return
+      if (productsRes.error || balancesRes.error || locationsRes.error) { setStockAlertLevel('none'); return }
+      const locations = new Map((locationsRes.data || []).map(location => [location.id, location.location_type]))
+      const ownBalances = (balancesRes.data || []).filter(balance => locations.get(balance.stock_location_id) !== 'partner')
+      const today = new Date().toISOString().slice(0, 10)
+      const inThirtyDays = new Date()
+      inThirtyDays.setDate(inThirtyDays.getDate() + 30)
+      const limitDate = inThirtyDays.toISOString().slice(0, 10)
+      const hasExpired = ownBalances.some(balance => Number(balance.quantity_on_hand) > 0 && balance.expiration_date && balance.expiration_date < today)
+      const hasExpiring = ownBalances.some(balance => Number(balance.quantity_on_hand) > 0 && balance.expiration_date && balance.expiration_date >= today && balance.expiration_date <= limitDate)
+      const totals = new Map<string, number>()
+      ownBalances.forEach(balance => totals.set(balance.product_id, (totals.get(balance.product_id) || 0) + Number(balance.quantity_on_hand || 0)))
+      const hasLowStock = (productsRes.data || []).some(product => Number(product.minimum_stock) > 0 && (totals.get(product.id) || 0) <= Number(product.minimum_stock))
+      setStockAlertLevel(hasExpired ? 'critical' : hasLowStock || hasExpiring ? 'warning' : 'none')
+    }
+    void loadStockAlerts()
+    return () => { activeRequest = false }
+  }, [session, active])
 
   if (session === null) return <div className="loading-screen"><div className="brand-mark">ch</div><span>Preparando seu ambiente...</span></div>
   if (!session) return <Login onLogin={() => setSession(true)} />
@@ -132,7 +166,7 @@ function App() {
           <div className="nav-caption">NAVEGAÇÃO</div>
           {groups.map(group => <div className="nav-group" key={group}><p>{group}</p>{sections.filter(item => item.group === group).map(item => {
             const Icon = item.icon
-            return <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMobileOpen(false) }}><Icon size={18}/><span>{item.label}</span>{item.label === 'Estoque' && <i className="nav-dot"/>}</button>
+            return <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMobileOpen(false) }}><Icon size={18}/><span>{item.label}</span>{item.label === 'Estoque' && stockAlertLevel !== 'none' && <i className={'nav-dot ' + stockAlertLevel} title={stockAlertLevel === 'critical' ? 'Há lote(s) vencido(s) no estoque' : 'Há alerta(s) de estoque baixo ou validade próxima'} aria-label={stockAlertLevel === 'critical' ? 'Alerta crítico: lote vencido' : 'Atenção: estoque baixo ou validade próxima'}/>}</button>
           })}</div>)}
         </nav>
         <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Precisa de ajuda?</strong><span>Consulte o guia do sistema.</span><button onClick={() => setActive('Ajuda')}>Acessar suporte <ArrowUpRight size={14}/></button></div><button className="profile-row" onClick={logout}><div className="profile-avatar">A</div><div><strong>Administrador</strong><span>Sair da conta</span></div><LogOut size={17}/></button></div>
