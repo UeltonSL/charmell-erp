@@ -1,6 +1,6 @@
 # Plano de desenvolvimento — Charmell ERP
 
-**Última revisão registrada:** 08/12/2026  
+**Última revisão registrada:** 08/12/2026 — homologação da Etapa 3 e diagnóstico inicial do banco  
 **Branch de referência:** main
 
 Este plano diferencia código identificado de fluxo testado e homologado. A presença de um módulo ou uma compilação bem-sucedida não comprova prontidão operacional.
@@ -82,11 +82,23 @@ Este plano diferencia código identificado de fluxo testado e homologado. A pres
 
 ## Próxima ordem recomendada
 
-1. Reconciliação e reconstrução do banco.
+1. **Em andamento — Reconciliação do banco:** inventário inicial concluído; reconciliar os 39 registros de migrations aplicadas com os arquivos versionados antes de qualquer alteração de schema.
 2. Segurança e permissões.
 3. Testes dos fluxos de estoque, vendas, consignação e financeiro.
 4. Camada de dados e CI/CD.
 5. Desempenho, backup e documentação operacional.
+
+### Diagnóstico inicial do banco — 08/12/2026
+
+- Supabase `charmell-erp` está `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Histórico do banco: 39 migrations aplicadas.
+- Diretório `supabase/migrations` no GitHub contém 17 arquivos. A diferença de 22 arquivos precisa ser reconciliada; não presumir que o banco possa ser reconstruído a partir do estado atual do repositório.
+- Schema `public`: 33 tabelas; todas com RLS habilitado; 70 policies identificadas.
+- Nenhuma função `SECURITY DEFINER` no schema `public` foi encontrada na consulta inicial.
+- Advisor de segurança: proteção contra senhas vazadas desabilitada.
+- Advisor de performance: 25 chaves estrangeiras sem índice de cobertura e 5 índices reportados como não utilizados. Os índices não serão removidos sem análise de uso e impacto.
+- **Nenhum reset, drop, repair ou alteração de schema foi executado nesta etapa.**
+- Próximo passo: localizar/recuperar as migrations ausentes e comparar o schema real com a sequência versionada, preservando os dados existentes.
 
 ## Estado geral
 
