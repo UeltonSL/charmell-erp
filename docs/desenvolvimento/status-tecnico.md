@@ -56,3 +56,11 @@ O Charmell ERP possui base de front-end integrada ao cliente Supabase e código 
 ## Próxima ação
 
 Concluir a reconciliação das migrações e validar a reconstrução do banco em ambiente isolado; depois executar testes ponta a ponta e revisar segurança.
+
+
+## Configurações — atualização de 08/12/2026
+
+- **Dados da empresa:** implementação integrada ao Supabase e homologada pelo usuário em 08/12/2026. A gravação exige retorno do registro atualizado; edição é restrita ao administrador.
+- **Usuários e permissões:** primeira interface implementada para listar vínculos existentes e alterar função/estado de membros não administradores. A proteção do administrador é aplicada na interface.
+- **Pendências da gestão de usuários:** convites/criação de contas via serviço administrativo seguro, leitura administrativa de nomes/e-mails, matriz de permissões por módulo e validação ponta a ponta com contas de cada função.
+- A implementação da tela não equivale à homologação de todos os níveis de acesso. A aplicação e as políticas RLS ainda precisam ser verificadas por perfil antes de considerar a etapa concluída.
