@@ -24,15 +24,16 @@ A conta Administrador é protegida contra alteração e desativação nesta inte
 
 ### Limitações conhecidas — não considerar concluído
 
-- A tela ainda não convida nem cria usuários no Supabase Auth.
+- A tela agora permite convidar novos usuários por e-mail. A Edge Function `invite-company-user` valida a sessão e o vínculo de Administrador ativo, envia o convite pelo Supabase Auth e cria o vínculo em `company_members` com a função escolhida. A chave administrativa é usada somente no servidor.
 - A lista identifica usuários pelo identificador parcial do Auth; nome e e-mail ainda não são apresentados.
+- O convite é destinado a um endereço que ainda não possui conta no Auth deste projeto; contas já existentes retornam erro e precisam de um fluxo separado de vinculação.
 - Os papéis existentes são níveis gerais. Não existe ainda uma matriz de permissões individuais por módulo aplicada integralmente na interface e no banco.
 - A proteção visual da conta Administrador não substitui uma regra transacional no banco que impeça a remoção do último administrador.
 - É necessário testar cada papel com contas distintas e verificar o acesso direto às operações e às tabelas protegidas por RLS.
 
 ## Próximas ações
 
-1. Criar fluxo de convite via Edge Function autenticada, usando credenciais administrativas somente no servidor.
+1. Validar o fluxo de convite com um endereço de e-mail real, confirmar recebimento, definição de senha e primeiro login.
 2. Permitir leitura administrativa mínima dos perfis vinculados à mesma empresa.
 3. Definir matriz de permissões por módulo e ação; aplicar no front-end e nas políticas/RPCs do banco.
 4. Impedir desativação ou rebaixamento do último administrador no banco.
