@@ -88,17 +88,21 @@ Este plano diferencia código identificado de fluxo testado e homologado. A pres
 4. Camada de dados e CI/CD.
 5. Desempenho, backup e documentação operacional.
 
-### Diagnóstico inicial do banco — 08/12/2026
+### Diagnóstico de reconciliação do banco — 08/12/2026
 
-- Supabase `charmell-erp` está `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Supabase `charmell-erp`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
 - Histórico do banco: 39 migrations aplicadas.
-- Diretório `supabase/migrations` no GitHub contém 17 arquivos. A diferença de 22 arquivos precisa ser reconciliada; não presumir que o banco possa ser reconstruído a partir do estado atual do repositório.
-- Schema `public`: 33 tabelas; todas com RLS habilitado; 70 policies identificadas.
-- Nenhuma função `SECURITY DEFINER` no schema `public` foi encontrada na consulta inicial.
+- Foram encontradas 33 migrations SQL no GitHub: 16 em `database/migrations` e 17 em `supabase/migrations`. A verificação inicial anterior considerava apenas a segunda pasta e foi corrigida.
+- 27 arquivos correspondem diretamente a versões registradas. Cinco arquivos de produção têm timestamps diferentes dos cinco registros aplicados correspondentes e precisam ser reconciliados antes de serem movidos ou renomeados.
+- Sete migrations aplicadas não têm arquivo correspondente nas duas pastas: três relacionadas à consignação e quatro relacionadas a vendas/caixa. O histórico do banco registra seus nomes, mas não armazena o SQL original.
+- Existe o arquivo `database/migrations/20261204164500_optional_recipe_components.sql`, mas essa versão não consta no histórico aplicado. A coluna `recipe_items.component_name` já existe no banco e a função atual `private.save_recipe_version` foi posteriormente substituída por uma versão que grava `Geral`; não aplicar esse arquivo como migration pendente.
+- O repositório mantém duas pastas de migrations e não contém `supabase/config.toml` na pasta Supabase. A descoberta padrão do CLI pode não incluir automaticamente os arquivos de `database/migrations`; é necessário definir uma única fonte de verdade.
+- Schema `public`: 33 tabelas, todas com RLS habilitado, e 70 policies.
+- A consulta inicial não encontrou funções `SECURITY DEFINER` em `public`; isso não equivale a uma auditoria de funções em todos os schemas.
 - Advisor de segurança: proteção contra senhas vazadas desabilitada.
-- Advisor de performance: 25 chaves estrangeiras sem índice de cobertura e 5 índices reportados como não utilizados. Os índices não serão removidos sem análise de uso e impacto.
-- **Nenhum reset, drop, repair ou alteração de schema foi executado nesta etapa.**
-- Próximo passo: localizar/recuperar as migrations ausentes e comparar o schema real com a sequência versionada, preservando os dados existentes.
+- Advisor de performance: 25 chaves estrangeiras sem índice de cobertura e 5 índices reportados como não utilizados. Nenhum índice foi alterado.
+- **Nenhum reset, drop, repair ou alteração de schema foi executado.**
+- Próximo passo: registrar o inventário, recuperar ou reconstruir de forma controlada a definição das sete migrations sem arquivo e gerar uma linha de base verificável do schema atual. Não reaplicar migrations antigas no banco ativo.
 
 ## Estado geral
 
