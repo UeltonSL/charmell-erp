@@ -125,10 +125,11 @@ function App() {
       if (productsRes.error || balancesRes.error || locationsRes.error) { setStockAlertLevel('none'); return }
       const locations = new Map((locationsRes.data || []).map(location => [location.id, location.location_type]))
       const ownBalances = (balancesRes.data || []).filter(balance => locations.get(balance.stock_location_id) !== 'partner')
-      const today = new Date().toISOString().slice(0, 10)
+      const localDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+      const today = localDate(new Date())
       const inThirtyDays = new Date()
       inThirtyDays.setDate(inThirtyDays.getDate() + 30)
-      const limitDate = inThirtyDays.toISOString().slice(0, 10)
+      const limitDate = localDate(inThirtyDays)
       const hasExpired = ownBalances.some(balance => Number(balance.quantity_on_hand) > 0 && balance.expiration_date && balance.expiration_date < today)
       const hasExpiring = ownBalances.some(balance => Number(balance.quantity_on_hand) > 0 && balance.expiration_date && balance.expiration_date >= today && balance.expiration_date <= limitDate)
       const totals = new Map<string, number>()
@@ -137,7 +138,11 @@ function App() {
       setStockAlertLevel(hasExpired ? 'critical' : hasLowStock || hasExpiring ? 'warning' : 'none')
     }
     void loadStockAlerts()
-    return () => { activeRequest = false }
+    const channel = supabase?.channel('stock-menu-alerts')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_balances' }, () => { void loadStockAlerts() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void loadStockAlerts() })
+      .subscribe()
+    return () => { activeRequest = false; if (channel && supabase) void supabase.removeChannel(channel) }
   }, [session, active])
 
   if (session === null) return <div className="loading-screen"><div className="brand-mark">ch</div><span>Preparando seu ambiente...</span></div>
