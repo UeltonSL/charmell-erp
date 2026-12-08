@@ -20,6 +20,7 @@ import StockModule from './modules/StockModule'
 import DashboardModule from './modules/DashboardModule'
 import CompanySettings from './modules/CompanySettings'
 import UserAccessSettings from './modules/UserAccessSettings'
+import SystemPreferencesSettings from './modules/SystemPreferencesSettings'
 
 type Section = { label: string; icon: LucideIcon; group: string }
 const sections: Section[] = [
@@ -87,6 +88,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
   const [stockAlertLevel, setStockAlertLevel] = useState<'none' | 'warning' | 'critical'>('none')
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
 
   useEffect(() => {
     if (!supabase) { setSession(false); return }
@@ -105,6 +107,25 @@ function App() {
       if (active) setIsAdmin(data?.role === 'admin')
     }
     void loadRole()
+    return () => { active = false }
+  }, [session])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  useEffect(() => {
+    let active = true
+    async function loadTheme() {
+      if (!supabase || !session) { setTheme('light'); return }
+      const { data: userData } = await supabase.auth.getUser()
+      if (!userData.user) return
+      const { data: member } = await supabase.from('company_members').select('company_id').eq('user_id', userData.user.id).eq('is_active', true).maybeSingle()
+      if (!member) return
+      const { data } = await supabase.from('company_settings').select('theme').eq('company_id', member.company_id).maybeSingle()
+      if (active && data?.theme) setTheme(data.theme as 'light' | 'dark')
+    }
+    void loadTheme()
     return () => { active = false }
   }, [session])
 
@@ -216,6 +237,7 @@ function SettingsModule({ isAdmin }: { isAdmin: boolean }) {
     <div className="welcome-row"><div><p className="eyebrow">SISTEMA • ADMINISTRAÇÃO</p><h1>Configurações</h1><p className="muted">Gerencie as preferências e a manutenção do ambiente.</p></div></div>
     <CompanySettings />
     <UserAccessSettings isAdmin={isAdmin} />
+    <SystemPreferencesSettings isAdmin={isAdmin} onThemeChange={setTheme} />
     <section className="settings-card">
       <div className="settings-card-head"><div className="settings-icon"><ShieldCheck size={20}/></div><div><h2>Segurança e manutenção</h2><p>Ferramentas administrativas da Charmell Gastronomia.</p></div></div>
       <div className="settings-divider"/>
