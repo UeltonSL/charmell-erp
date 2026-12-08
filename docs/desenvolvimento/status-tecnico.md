@@ -62,5 +62,6 @@ Concluir a reconciliação das migrações e validar a reconstrução do banco e
 
 - **Dados da empresa:** implementação integrada ao Supabase e homologada pelo usuário em 08/12/2026. A gravação exige retorno do registro atualizado; edição é restrita ao administrador.
 - **Usuários e permissões:** primeira interface implementada para listar vínculos existentes e alterar função/estado de membros não administradores. A proteção do administrador é aplicada na interface.
-- **Pendências da gestão de usuários:** convites/criação de contas via serviço administrativo seguro, leitura administrativa de nomes/e-mails, matriz de permissões por módulo e validação ponta a ponta com contas de cada função.
+- **Convites:** Edge Function `invite-company-user` publicada no Supabase, com verificação de JWT e checagem de vínculo Administrador ativo antes de usar a credencial administrativa no servidor. A interface permite convidar e-mails ainda não cadastrados no Auth e atribuir Gerente, Operador ou Consulta.
+- **Pendências da gestão de usuários:** validar recebimento do e-mail e primeiro login, leitura administrativa de nomes/e-mails, vinculação de contas Auth já existentes, matriz de permissões por módulo e proteção transacional do último administrador.
 - A implementação da tela não equivale à homologação de todos os níveis de acesso. A aplicação e as políticas RLS ainda precisam ser verificadas por perfil antes de considerar a etapa concluída.
