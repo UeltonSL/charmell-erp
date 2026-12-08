@@ -91,3 +91,25 @@ Este plano diferencia código identificado de fluxo testado e homologado. A pres
 ## Estado geral
 
 O repositório contém código para os principais módulos e validação automatizada de build. A homologação funcional completa, a auditoria de segurança e a preparação para produção permanecem pendentes.
+
+
+## Configurações do sistema — implantação incremental
+
+### Etapa 1 — Dados da empresa
+- [x] Formulário cadastral integrado à tabela `companies`.
+- [x] Leitura dos dados da empresa vinculada ao usuário autenticado.
+- [x] Edição restrita ao perfil Administrador e protegida por RLS.
+- [x] Confirmação de atualização somente após retorno do registro atualizado.
+- [x] **Homologada pelo usuário em 08/12/2026.**
+
+### Etapa 2 — Usuários e permissões
+- [x] Tela inicial para listar vínculos existentes em `company_members`.
+- [x] Alteração de função entre Gerente, Operador e Consulta.
+- [x] Ativação e desativação de vínculos não administradores.
+- [x] Proteção visual contra alteração/desativação de contas Administrador.
+- [ ] Implementar convites e criação de usuários por serviço administrativo seguro.
+- [ ] Exibir nome e e-mail dos usuários com política de leitura administrativa adequada.
+- [ ] Definir e aplicar permissões efetivas por módulo, incluindo proteção das operações no banco.
+- [ ] Testar cenários com contas reais de cada função e validar RLS.
+
+**Limite da primeira entrega:** a tela administra vínculos já existentes. Não cria contas de autenticação nem aplica ainda uma matriz individual de permissões por módulo. A função de cargo não deve ser tratada como segurança completa até que os controles de interface e banco sejam aplicados e testados.
