@@ -449,3 +449,15 @@
 .recipe-add-ingredient:hover{background:#f1f6ef;border-color:#9db39a}
 @media(max-width:1000px){.recipe-ingredient-row{grid-template-columns:minmax(180px,2fr) minmax(85px,.8fr) minmax(120px,1fr) minmax(80px,.7fr) 28px}.recipe-ingredient-note{grid-column:1/4}}
 @media(max-width:700px){.recipe-stage-card-head{padding:10px}.recipe-stage-title{gap:7px}.recipe-stage-total{min-width:70px}.recipe-ingredient-row{grid-template-columns:1fr 1fr;gap:9px}.recipe-ingredient-name{grid-column:1/-1}.recipe-ingredient-cost{padding-bottom:0}.recipe-ingredient-note{grid-column:1/-1}.recipe-remove-ingredient{grid-column:2;justify-self:end}.recipe-stage-title input{max-width:none}}
+
+
+/* Configurações: cadastro da empresa */
+.company-settings-card{margin-bottom:16px}
+.company-settings-form{margin-top:19px}
+.company-settings-form>label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:650;color:#62695f;min-width:0}
+.company-settings-form input{width:100%;min-height:38px;border:1px solid #e7e9e2;border-radius:7px;padding:8px 10px;font:400 11px 'DM Sans',sans-serif;color:#343a33;background:#fff;outline:0}
+.company-settings-form input:focus{border-color:#8ba28a;box-shadow:0 0 0 3px #edf3ec}
+.company-settings-form .catalog-form-footer{align-items:center}
+.company-settings-form .catalog-form-footer .primary-button{display:inline-flex;align-items:center;gap:7px}
+.settings-loading{font-size:11px;color:#92968e;margin:18px 0 2px}
+@media(max-width:650px){.company-settings-form{grid-template-columns:1fr}.company-settings-form>.span-2{grid-column:span 1}.company-settings-form .catalog-form-footer{flex-direction:column-reverse}.company-settings-form .catalog-form-footer button{width:100%}}
