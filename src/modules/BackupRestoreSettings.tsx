@@ -128,7 +128,8 @@ export default function BackupRestoreSettings({ isAdmin }: { isAdmin: boolean })
   }
 
   async function inspectFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+    const input = event.currentTarget
+    const file = input.files?.[0]
     setBackup(null)
     setFileName('')
     setConfirmation('')
@@ -136,7 +137,7 @@ export default function BackupRestoreSettings({ isAdmin }: { isAdmin: boolean })
     if (!file) return
     if (file.size > MAX_FILE_SIZE) {
       setFeedback({ type: 'error', message: 'O arquivo excede o limite de 20 MB.' })
-      event.target.value = ''
+      input.value = ''
       return
     }
     try {
@@ -163,7 +164,7 @@ export default function BackupRestoreSettings({ isAdmin }: { isAdmin: boolean })
       setFeedback({ type: 'success', message: 'Arquivo validado. Nenhum dado foi alterado.' })
     } catch (error) {
       setFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Não foi possível ler o arquivo.' })
-      event.target.value = ''
+      input.value = ''
     }
   }
 
