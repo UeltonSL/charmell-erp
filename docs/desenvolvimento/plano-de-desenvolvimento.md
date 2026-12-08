@@ -108,8 +108,9 @@ O repositório contém código para os principais módulos e validação automat
 - [x] Ativação e desativação de vínculos não administradores.
 - [x] Proteção visual contra alteração/desativação de contas Administrador.
 - [x] Implementar convite por e-mail via Edge Function autenticada, com credencial administrativa somente no servidor.
+- [x] Implementar remoção de vínculo e cancelamento de convite via Edge Function autenticada, preservando contas com outros vínculos.
 - [ ] Exibir nome e e-mail dos usuários com política de leitura administrativa adequada.
 - [ ] Definir e aplicar permissões efetivas por módulo, incluindo proteção das operações no banco.
 - [ ] Testar cenários com contas reais de cada função e validar RLS.
 
-**Estado desta entrega:** a tela permite convidar novos e-mails ainda não cadastrados no Auth, atribuindo Gerente, Operador ou Consulta, além de administrar vínculos existentes. A validação prática do recebimento do e-mail e do primeiro login ainda está pendente. A lista ainda exibe identificador parcial, e a matriz de permissões por módulo e a proteção transacional do último administrador permanecem pendentes.
+**Estado desta entrega:** a tela permite convidar novos e-mails ainda não cadastrados no Auth, atribuir Gerente, Operador ou Consulta, administrar vínculos e remover acessos/cancelar convites. A validação prática dos fluxos com contas reais ainda está pendente. A lista ainda exibe identificador parcial, e a matriz de permissões por módulo e a proteção transacional do último administrador permanecem pendentes.
