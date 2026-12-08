@@ -579,3 +579,6 @@
 .user-invite-fields .primary-button:disabled{opacity:.55;cursor:wait}
 .user-invite-form>small{display:block;margin-top:9px;color:#92988e;font-size:9px}
 @media(max-width:700px){.user-invite-fields{grid-template-columns:1fr}.user-invite-fields .primary-button{width:100%}}
+
+.user-access-controls button.user-remove-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-color:#efdbd7;background:#fff7f5;color:#a34d43}
+.user-access-controls button.user-remove-button:hover:not(:disabled){background:#fcebe8;border-color:#e8c4bd}
