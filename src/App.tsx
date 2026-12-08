@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   AlertTriangle, ArrowUpRight, Boxes, CalendarDays, ChevronDown, CircleHelp,
@@ -90,6 +90,12 @@ function App() {
   const [stockAlertLevel, setStockAlertLevel] = useState<'none' | 'warning' | 'critical'>('none')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [datePreferences, setDatePreferences] = useState({ timezone: 'America/Sao_Paulo', dateFormat: 'DD/MM/YYYY' })
+  const [settingsRevision, setSettingsRevision] = useState(0)
+  const handlePreferencesChange = useCallback((preferences: { theme: 'light' | 'dark'; timezone: string; date_format: string }) => {
+    setTheme(preferences.theme)
+    setDatePreferences({ timezone: preferences.timezone, dateFormat: preferences.date_format })
+    setSettingsRevision(value => value + 1)
+  }, [])
 
   useEffect(() => {
     if (!supabase) { setSession(false); return }
@@ -171,7 +177,7 @@ function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void loadStockAlerts() })
       .subscribe()
     return () => { activeRequest = false; if (channel && supabase) void supabase.removeChannel(channel) }
-  }, [session, active])
+  }, [session, active, settingsRevision])
 
   if (session === null) return <div className="loading-screen"><div className="brand-mark">ch</div><span>Preparando seu ambiente...</span></div>
   if (!session) return <Login onLogin={() => setSession(true)} />
@@ -243,7 +249,7 @@ function SettingsModule({ isAdmin }: { isAdmin: boolean }) {
     <div className="welcome-row"><div><p className="eyebrow">SISTEMA • ADMINISTRAÇÃO</p><h1>Configurações</h1><p className="muted">Gerencie as preferências e a manutenção do ambiente.</p></div></div>
     <CompanySettings />
     <UserAccessSettings isAdmin={isAdmin} />
-    <SystemPreferencesSettings isAdmin={isAdmin} onThemeChange={setTheme} />
+    <SystemPreferencesSettings isAdmin={isAdmin} onPreferencesChange={handlePreferencesChange} />
     <section className="settings-card">
       <div className="settings-card-head"><div className="settings-icon"><ShieldCheck size={20}/></div><div><h2>Segurança e manutenção</h2><p>Ferramentas administrativas da Charmell Gastronomia.</p></div></div>
       <div className="settings-divider"/>
