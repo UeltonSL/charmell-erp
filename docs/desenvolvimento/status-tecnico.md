@@ -77,8 +77,20 @@ O Charmell ERP possui base de front-end integrada ao cliente Supabase e código 
 - O arquivo `database/migrations/20261204164500_optional_recipe_components.sql` não consta no histórico aplicado. A coluna `recipe_items.component_name` existe, mas a função atual `private.save_recipe_version` grava `Geral` e foi substituída por migration posterior. Não executar o arquivo como migration pendente.
 - As migrations estão divididas entre `database/migrations` e `supabase/migrations`; não há `supabase/config.toml` na pasta Supabase. A fonte de verdade e a descoberta pelo CLI precisam ser padronizadas.
 - Schema `public`: 33 tabelas, todas com RLS habilitado, e 70 policies.
-- A consulta inicial não encontrou funções `SECURITY DEFINER` em `public`; funções em outros schemas ainda precisam ser auditadas.
+- A auditoria ampla identificou 31 funções `SECURITY DEFINER` em `private` e nenhuma em `public`; 14 funções internas do tipo trigger mantêm `EXECUTE` de `PUBLIC`, privilégio desnecessário que será revisto.
 - Advisor de segurança: proteção contra senhas vazadas desabilitada.
 - Advisor de performance: 25 FKs sem índice de cobertura e 5 índices sem uso observado. Nenhum índice foi removido ou criado.
 - Nenhum reset, drop, repair ou alteração de schema foi executado.
 - Próxima ação: recuperar ou reconstruir controladamente a definição das sete migrations sem arquivo e gerar uma linha de base verificável do schema atual, sem reaplicar migrations antigas no banco ativo.
+
+
+## Auditoria de segurança preliminar — 08/12/2026
+
+- RLS está habilitado nas 33 tabelas de `public`; há 70 policies.
+- A view `stock_balances` usa `security_invoker=true`.
+- Há 31 funções `SECURITY DEFINER` no schema `private`. Quatorze funções internas do tipo trigger ainda têm `EXECUTE` de `PUBLIC`; por serem trigger functions, não são invocáveis diretamente como RPC comum, mas o privilégio não é necessário.
+- Os RPCs públicos `cancel_sale`, `open_cash_register`, `cash_register_manual_movement`, `close_cash_register` e `finalize_sale` têm `EXECUTE` herdado de `PUBLIC`, permitindo chamada pelo papel `anon`. São wrappers `SECURITY INVOKER` que chamam funções em `private`; `anon` não tem `USAGE` no schema privado, portanto não foi confirmada execução anônima bem-sucedida. Recomenda-se remover o privilégio público.
+- Doze tabelas têm policies de INSERT/UPDATE baseadas apenas em `private.is_company_member(company_id)`. A função verifica vínculo ativo, não a função do membro. O papel Consulta (`viewer`) pode, portanto, tentar gravar diretamente pela API nessas tabelas, apesar de a interface poder restringir os controles.
+- O Advisor de segurança aponta `auth_leaked_password_protection` desabilitado.
+- Nenhuma policy, grant ou configuração de autenticação foi modificada.
+- Prioridade de correção: aplicar autorização por papel no RLS, revogar EXECUTE desnecessário e habilitar proteção contra senhas vazadas.
