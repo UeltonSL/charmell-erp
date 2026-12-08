@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ShieldCheck, Users, RefreshCw, CheckCircle2, UserPlus, Mail } from 'lucide-react'
+import { ShieldCheck, Users, RefreshCw, CheckCircle2, UserPlus, Mail, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Member = {
@@ -63,6 +63,25 @@ export default function UserAccessSettings({ isAdmin }: { isAdmin: boolean }) {
     setInviteRole('operator')
     setNotice(`Convite enviado para ${data.email}. O usuário poderá definir a própria senha pelo link recebido.`)
     await loadMembers()
+  }
+
+  async function removeMember(member: Member) {
+    if (!supabase || !isAdmin || member.role === 'admin') return
+    const confirmed = window.confirm('Remover este usuário da Charmell? Se for um convite pendente, ele será cancelado. Se a conta não tiver outros vínculos, também será excluída do Auth.')
+    if (!confirmed) return
+    setBusyId(member.id)
+    setError('')
+    setNotice('')
+    const { data, error: removeError } = await supabase.functions.invoke('remove-company-user', {
+      body: { memberId: member.id },
+    })
+    setBusyId('')
+    if (removeError || data?.error || !data?.ok) {
+      setError(data?.error || removeError?.message || 'Não foi possível remover o usuário.')
+      return
+    }
+    setMembers(current => current.filter(item => item.id !== member.id))
+    setNotice(data.warning || data.message || 'Acesso removido da empresa.')
   }
 
   async function updateMember(member: Member, changes: Partial<Pick<Member, 'role' | 'is_active'>>) {
@@ -134,6 +153,9 @@ export default function UserAccessSettings({ isAdmin }: { isAdmin: boolean }) {
                         </label>
                         <button type="button" className={member.is_active ? 'user-status-active' : 'user-status-inactive'} disabled={busyId === member.id} onClick={() => void updateMember(member, { is_active: !member.is_active })}>
                           {busyId === member.id ? 'Salvando…' : member.is_active ? 'Acesso ativo' : 'Acesso inativo'}
+                        </button>
+                        <button type="button" className="user-remove-button" disabled={busyId === member.id} onClick={() => void removeMember(member)} title="Remover acesso ou cancelar convite">
+                          <Trash2 size={14}/>{busyId === member.id ? 'Removendo…' : 'Remover'}
                         </button>
                       </>
                     )}
