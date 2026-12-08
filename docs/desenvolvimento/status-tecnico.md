@@ -1,6 +1,6 @@
 # Status técnico — Charmell ERP
 
-**Data da revisão:** 07/12/2026  
+**Data da revisão:** 08/12/2026  
 **Repositório:** UeltonSL/charmell-erp  
 **Branch consultada:** main
 
@@ -53,15 +53,11 @@ Cliente Supabase: src/lib/supabase.ts.
 
 O Charmell ERP possui base de front-end integrada ao cliente Supabase e código identificado para os principais módulos. A compilação do commit consultado passou. Esta revisão não oferece evidência suficiente para declarar o sistema pronto para produção.
 
-## Próxima ação
-
-Concluir a reconciliação das migrações e validar a reconstrução do banco em ambiente isolado; depois executar testes ponta a ponta e revisar segurança.
-
-
 ## Configurações — atualização de 08/12/2026
 
 - **Dados da empresa:** implementação integrada ao Supabase e homologada pelo usuário em 08/12/2026. A gravação exige retorno do registro atualizado; edição é restrita ao administrador.
-- **Usuários e permissões:** primeira interface implementada para listar vínculos existentes e alterar função/estado de membros não administradores. A proteção do administrador é aplicada na interface.
-- **Convites e remoções:** Edge Functions `invite-company-user` e `remove-company-user` publicadas no Supabase com verificação de JWT e checagem de vínculo Administrador ativo. A interface permite convidar e-mails novos, atribuir função e remover acessos. A remoção cancela convite/exclui a conta Auth quando não há outros vínculos; se houver outros vínculos, preserva a conta e remove somente a associação com a empresa.
-- **Pendências da gestão de usuários:** validar recebimento do e-mail e primeiro login, leitura administrativa de nomes/e-mails, vinculação de contas Auth já existentes, matriz de permissões por módulo e proteção transacional do último administrador.
-- A implementação da tela não equivale à homologação de todos os níveis de acesso. A aplicação e as políticas RLS ainda precisam ser verificadas por perfil antes de considerar a etapa concluída.
+- **Usuários e permissões:** interface para listar vínculos, alterar função/estado de membros não administradores e convidar novos usuários por e-mail.
+- **Convites e remoções:** Edge Functions `invite-company-user` e `remove-company-user` publicadas no Supabase com verificação de JWT e checagem de vínculo Administrador ativo. A remoção cancela convite/exclui a conta Auth quando não há outros vínculos; se houver outros vínculos, preserva a conta e remove somente a associação com a empresa.
+- **Homologação:** o usuário testou e aprovou a etapa de Usuários e permissões em 08/12/2026.
+- **Pendências técnicas:** leitura administrativa de nomes/e-mails, vinculação de contas Auth já existentes, matriz de permissões por módulo e proteção transacional do último administrador.
+- **Próxima etapa em andamento:** Preferências do sistema. A inspeção inicial não encontrou tabelas públicas com nomes contendo settings, config ou preference; a persistência por empresa ainda precisa ser projetada e validada antes da implementação.
