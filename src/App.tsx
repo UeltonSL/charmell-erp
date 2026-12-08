@@ -249,7 +249,7 @@ function SettingsModule({ isAdmin, onPreferencesChange }: { isAdmin: boolean; on
     <div className="welcome-row"><div><p className="eyebrow">SISTEMA • ADMINISTRAÇÃO</p><h1>Configurações</h1><p className="muted">Gerencie as preferências e a manutenção do ambiente.</p></div></div>
     <CompanySettings />
     <UserAccessSettings isAdmin={isAdmin} />
-    <SystemPreferencesSettings isAdmin={isAdmin} onPreferencesChange={handlePreferencesChange} />
+    <SystemPreferencesSettings isAdmin={isAdmin} onPreferencesChange={onPreferencesChange} />
     <section className="settings-card">
       <div className="settings-card-head"><div className="settings-icon"><ShieldCheck size={20}/></div><div><h2>Segurança e manutenção</h2><p>Ferramentas administrativas da Charmell Gastronomia.</p></div></div>
       <div className="settings-divider"/>
