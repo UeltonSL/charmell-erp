@@ -157,3 +157,13 @@ O repositório contém código para os principais módulos e validação automat
 - O Advisor do Supabase continua sinalizando a proteção contra senhas vazadas desabilitada.
 - Nenhuma permissão, policy ou configuração de Auth foi alterada durante esta auditoria.
 - Próximas correções propostas: matriz de permissões por papel nas policies; revogação de `EXECUTE` público das RPCs e funções internas; habilitação da proteção contra senhas vazadas após aprovação.
+
+
+### Auditoria de rastreabilidade preliminar — 08/12/2026
+
+- Foram encontrados 27 triggers no schema `public`; a maioria mantém regras operacionais e sincronizações entre módulos, não um histórico genérico de alterações.
+- Existe `company_reset_history`, com um registro no momento da consulta.
+- Há rastreabilidade por evento em operações como vendas canceladas (`cancelled_by`, `cancelled_at`), compras recebidas (`received_by`, `received_at`), ordens de produção (`created_by`, `completed_by`), movimentações de estoque e caixa (`created_by`) e acertos de consignação.
+- Cadastros como produtos, fornecedores e parceiros têm `created_at`/`updated_at`, mas não mantêm `updated_by` nem histórico de valores anteriores. Não foi identificada uma tabela geral de auditoria de alterações.
+- A auditoria operacional completa permanece pendente; deve incluir autor, data, operação, entidade, valores anteriores/novos e motivo quando aplicável.
+- **Backup:** estado de backups automáticos e plano do projeto ainda não verificados. A conexão atual não disponibiliza a listagem de backups; é necessário confirmar no Dashboard em Database > Backups.
