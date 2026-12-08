@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Building2, Check, ChevronDown, Edit3, Package, Plus, Search, Truck, X } from 'lucide-react'
+import { Building2, Check, ChevronDown, Edit3, Package, Plus, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Tab = 'products' | 'suppliers'
