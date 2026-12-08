@@ -66,13 +66,19 @@ O Charmell ERP possui base de front-end integrada ao cliente Supabase e código 
 - **Status da etapa 3:** **testada e aprovada pelo usuário em 08/12/2026.** Permanecem como melhorias futuras a aplicação transversal dos formatos numéricos e de data nos demais módulos e a internacionalização completa.
 
 
-## Diagnóstico inicial de reconciliação do banco — 08/12/2026
+## Diagnóstico de reconciliação do banco — 08/12/2026
 
-- Projeto Supabase `charmell-erp`: estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-- Banco registra 39 migrations aplicadas; diretório `supabase/migrations` da branch `main` contém 17 arquivos. A diferença de 22 arquivos está em investigação e impede considerar o repositório uma fonte completa para reconstrução do banco neste momento.
+- Projeto Supabase `charmell-erp`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Banco registra 39 migrations aplicadas.
+- GitHub contém 33 arquivos SQL em duas pastas: 16 em `database/migrations` e 17 em `supabase/migrations`. A primeira auditoria considerou somente `supabase/migrations`; a conclusão de 22 arquivos ausentes foi corrigida.
+- 27 arquivos têm versão que coincide diretamente com o histórico aplicado.
+- Cinco arquivos de produção têm nomes semânticos correspondentes, mas timestamps diferentes dos cinco registros aplicados. A associação precisa ser validada antes de qualquer renomeação.
+- Sete migrations aplicadas não possuem arquivo correspondente nas duas pastas: `consignment_management_core`, `consignment_integrity_and_reset`, `fix_partner_locations_in_company_reset`, `create_sales_and_cash_register_module`, `grant_authenticated_sales_rpc_execution`, `grant_sales_tables_read_access` e `use_supported_return_movement_for_sale_cancellation`.
+- O arquivo `database/migrations/20261204164500_optional_recipe_components.sql` não consta no histórico aplicado. A coluna `recipe_items.component_name` existe, mas a função atual `private.save_recipe_version` grava `Geral` e foi substituída por migration posterior. Não executar o arquivo como migration pendente.
+- As migrations estão divididas entre `database/migrations` e `supabase/migrations`; não há `supabase/config.toml` na pasta Supabase. A fonte de verdade e a descoberta pelo CLI precisam ser padronizadas.
 - Schema `public`: 33 tabelas, todas com RLS habilitado, e 70 policies.
-- Consulta inicial não encontrou funções `SECURITY DEFINER` no schema `public`.
-- Advisor de segurança reporta proteção contra senhas vazadas desabilitada.
-- Advisor de performance reporta 25 FKs sem índice de cobertura e 5 índices sem uso observado. Nenhuma remoção ou criação de índice foi feita nesta fase.
-- Nenhuma alteração de schema, reset ou reparo do histórico de migrations foi executado.
-- Próxima ação: identificar as 22 migrations não presentes no diretório versionado, recuperar os arquivos originais quando possível e comparar a estrutura real com as definições antes de qualquer mudança.
+- A consulta inicial não encontrou funções `SECURITY DEFINER` em `public`; funções em outros schemas ainda precisam ser auditadas.
+- Advisor de segurança: proteção contra senhas vazadas desabilitada.
+- Advisor de performance: 25 FKs sem índice de cobertura e 5 índices sem uso observado. Nenhum índice foi removido ou criado.
+- Nenhum reset, drop, repair ou alteração de schema foi executado.
+- Próxima ação: recuperar ou reconstruir controladamente a definição das sete migrations sem arquivo e gerar uma linha de base verificável do schema atual, sem reaplicar migrations antigas no banco ativo.
