@@ -15,6 +15,7 @@ docs/
 - desenvolvimento/plano-de-desenvolvimento.md
 - desenvolvimento/status-tecnico.md
 - operacao/fluxo-operacional.md
+- configuracoes/usuarios-e-permissoes.md
 
 ## Documentos
 
@@ -28,6 +29,7 @@ docs/
 - [Status técnico](desenvolvimento/status-tecnico.md)
 - [Plano de correção](desenvolvimento/plano-de-correcao.md)
 - [Fluxo operacional](operacao/fluxo-operacional.md)
+- [Configurações — usuários e permissões](configuracoes/usuarios-e-permissoes.md)
 
 ## Padrão editorial
 
