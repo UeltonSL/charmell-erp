@@ -565,3 +565,17 @@
 .user-admin-lock{display:inline-flex;align-items:center;gap:6px;background:#f5f7f3;color:#687463}
 .user-access-footnote{margin:14px 0 0;color:#92988e;font-size:9px;line-height:1.55}
 @media(max-width:650px){.user-access-row{align-items:flex-start;flex-direction:column}.user-access-controls{width:100%;justify-content:space-between}.user-access-controls label{flex:1}.user-access-controls select{width:100%}.user-refresh{font-size:9px;padding:7px}}
+
+
+/* Configurações: convite de novos usuários */
+.user-invite-form{margin:18px 0 16px;padding:16px;border:1px solid #e5ebe1;border-radius:10px;background:#fbfcfa}
+.user-invite-heading{display:flex;align-items:center;gap:8px;color:#405d42;font-size:12px}
+.user-invite-form>p{margin:7px 0 13px;color:#7e8679;font-size:10px}
+.user-invite-fields{display:grid;grid-template-columns:minmax(220px,1.6fr) minmax(140px,.8fr) auto;align-items:end;gap:12px}
+.user-invite-fields label{display:flex;flex-direction:column;gap:5px;color:#62695f;font-size:10px;font-weight:650}
+.user-invite-fields input,.user-invite-fields select{width:100%;min-height:38px;padding:8px 10px;border:1px solid #e2e7de;border-radius:7px;background:#fff;color:#343a33;font:400 11px 'DM Sans',sans-serif}
+.user-invite-fields input:focus,.user-invite-fields select:focus{outline:0;border-color:#8ba28a;box-shadow:0 0 0 3px #edf3ec}
+.user-invite-fields .primary-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;white-space:nowrap}
+.user-invite-fields .primary-button:disabled{opacity:.55;cursor:wait}
+.user-invite-form>small{display:block;margin-top:9px;color:#92988e;font-size:9px}
+@media(max-width:700px){.user-invite-fields{grid-template-columns:1fr}.user-invite-fields .primary-button{width:100%}}
