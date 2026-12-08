@@ -1,0 +1,58 @@
+# Status técnico — Charmell ERP
+
+**Data da revisão:** 07/12/2026  
+**Repositório:** UeltonSL/charmell-erp  
+**Branch consultada:** main
+
+## Escopo
+
+Revisão documental e estática: leitura do README, plano de desenvolvimento, configuração, workflow de CI e arquivos centrais dos módulos. Não incluiu execução local, testes manuais completos nem inspeção integral do schema.
+
+## Tecnologias identificadas
+
+- React 19
+- TypeScript 5.7
+- Vite 6
+- Tailwind CSS 4
+- Supabase JavaScript Client
+- Lucide React
+
+## Integração contínua
+
+O workflow consultado executa checkout, configura Node.js 22, instala dependências com npm install e executa npm run build (TypeScript e Vite).
+
+Na consulta de 07/12/2026, a execução de CI nº 139 e o status Vercel do commit consultado estavam concluídos com sucesso. Isso comprova a validação daquele commit, não a homologação de todos os módulos nem o estado atual de deploy.
+
+## Módulos identificados
+
+| Área | Arquivo |
+|---|---|
+| Visão geral | src/modules/DashboardModule.tsx |
+| Produtos e fornecedores | src/modules/CatalogModule.tsx |
+| Fichas técnicas | src/modules/RecipesModule.tsx |
+| Produção | src/modules/ProductionModule.tsx |
+| Compras | src/modules/PurchasesModule.tsx |
+| Estoque | src/modules/StockModule.tsx |
+| Vendas e caixa | src/modules/SalesModule.tsx |
+| Consignação | src/modules/ConsignmentModule.tsx |
+| Financeiro | src/modules/FinanceModule.tsx |
+| Relatórios | src/modules/ReportsModule.tsx |
+
+Cliente Supabase: src/lib/supabase.ts.
+
+## Pontos a investigar
+
+1. Banco: inventariar tabelas, constraints, índices, triggers, RPCs e migrações.
+2. Segurança: confirmar RLS, autenticação e autorização por perfil.
+3. Consistência: testar operações que afetam estoque, vendas, consignação e financeiro.
+4. Auditoria: confirmar histórico de cancelamentos, devoluções e ajustes.
+5. Qualidade: criar testes automatizados além de TypeScript/build.
+6. Operação: demonstrar backup e restauração.
+
+## Conclusão
+
+O Charmell ERP possui base de front-end integrada ao cliente Supabase e código identificado para os principais módulos. A compilação do commit consultado passou. Esta revisão não oferece evidência suficiente para declarar o sistema pronto para produção.
+
+## Próxima ação
+
+Concluir a reconciliação das migrações e validar a reconstrução do banco em ambiente isolado; depois executar testes ponta a ponta e revisar segurança.
