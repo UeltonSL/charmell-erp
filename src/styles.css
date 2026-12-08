@@ -541,3 +541,27 @@
 .company-settings-form fieldset>label.span-2{grid-column:span 2}
 .company-settings-form fieldset:disabled input{background:#f7f8f5;color:#737a70;cursor:not-allowed}
 @media(max-width:650px){.company-settings-form fieldset>label.span-2{grid-column:span 1}}
+
+
+/* Configurações: gestão de usuários e acessos */
+.user-access-card{margin-bottom:16px}
+.user-access-card .settings-card-head{align-items:center}
+.user-refresh{margin-left:auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.user-access-intro{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:12px 13px;border:1px solid #e8eee4;border-radius:8px;background:#f7faf5;color:#55704f}
+.user-access-intro svg{flex:0 0 17px;margin-top:1px}
+.user-access-intro p{margin:0;color:#687363;font-size:10px;line-height:1.55}
+.user-access-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.user-access-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 14px;border:1px solid #eceee8;border-radius:9px;background:#fff}
+.user-access-identity{display:flex;flex-direction:column;gap:4px;min-width:0}
+.user-access-identity strong{font-size:11px;color:#3d493b}
+.user-access-identity span{font:10px ui-monospace,monospace;color:#7d8579}
+.user-access-identity small{font-size:9px;color:#a0a59c}
+.user-access-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.user-access-controls label{display:flex;flex-direction:column;gap:4px;font-size:9px;color:#7b8277}
+.user-access-controls select{min-width:125px;height:34px;padding:5px 8px;border:1px solid #e4e8df;border-radius:7px;background:#fff;color:#4c5849;font-size:10px}
+.user-access-controls button,.user-admin-lock{min-height:32px;padding:6px 10px;border:1px solid #dce8d9;border-radius:7px;background:#f2f7f0;color:#476b49;font-size:9px;font-weight:700;white-space:nowrap}
+.user-access-controls button.user-status-inactive{border-color:#eadfce;background:#fbf6ed;color:#99733d}
+.user-access-controls button:disabled{opacity:.55;cursor:wait}
+.user-admin-lock{display:inline-flex;align-items:center;gap:6px;background:#f5f7f3;color:#687463}
+.user-access-footnote{margin:14px 0 0;color:#92988e;font-size:9px;line-height:1.55}
+@media(max-width:650px){.user-access-row{align-items:flex-start;flex-direction:column}.user-access-controls{width:100%;justify-content:space-between}.user-access-controls label{flex:1}.user-access-controls select{width:100%}.user-refresh{font-size:9px;padding:7px}}
