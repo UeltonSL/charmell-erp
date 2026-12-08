@@ -1,0 +1,93 @@
+# Plano de desenvolvimento — Charmell ERP
+
+**Última revisão registrada:** 07/12/2026  
+**Branch de referência:** main
+
+Este plano diferencia código identificado de fluxo testado e homologado. A presença de um módulo ou uma compilação bem-sucedida não comprova prontidão operacional.
+
+## Legenda
+
+- [x] Evidência identificada no repositório ou verificação técnica consultada.
+- [ ] Pendente de implementação, inspeção ou validação.
+- **Validar:** implementação identificada, mas falta evidência suficiente de homologação.
+
+## Etapa 1 — Fundação e engenharia
+
+- [x] Repositório GitHub e branch principal main.
+- [x] Aplicação React, TypeScript e Vite.
+- [x] Cliente Supabase em src/lib/supabase.ts.
+- [x] Workflow GitHub Actions para instalação e build.
+- [ ] Documentar instalação e variáveis de ambiente.
+- [ ] Confirmar ambientes de desenvolvimento, homologação e produção.
+- [ ] Auditar autenticação, perfis e permissões.
+- [ ] Definir backup e testar restauração.
+
+## Etapa 2 — Cadastros, produtos e custos
+
+- [x] Código de produtos e fornecedores em src/modules/CatalogModule.tsx.
+- [x] Código de fichas técnicas em src/modules/RecipesModule.tsx.
+- [ ] Validar cadastro, edição, inativação e relacionamentos.
+- [ ] Validar ingredientes, embalagens, unidades e conversões.
+- [ ] Validar versões das fichas técnicas e custo médio.
+- [ ] Garantir preservação dos custos históricos.
+
+## Etapa 3 — Compras, estoque e produção
+
+- [x] Código dos módulos de compras, estoque e produção identificado.
+- [ ] Validar recebimento e movimentações de estoque.
+- [ ] Validar lotes, validade e FEFO.
+- [ ] Validar consumo, rendimento e entrada de produtos acabados.
+- [ ] Validar perdas, ajustes, inventário e auditoria.
+- [ ] Conferir locais de estoque previstos nas regras do negócio.
+
+## Etapa 4 — Vendas, caixa e consignação
+
+- [x] Código dos módulos de vendas/caixa e consignação identificado.
+- [ ] Testar vendas, descontos, pagamentos parciais e formas de pagamento.
+- [ ] Validar abertura, movimentações e fechamento de caixa.
+- [ ] Validar cancelamentos, devoluções e estornos.
+- [ ] Validar transferência para consignação sem faturamento prematuro.
+- [ ] Validar unidades vendidas, devolvidas, recolhidas e comissão.
+- [ ] Validar acerto semanal e reflexos financeiros.
+
+## Etapa 5 — Financeiro e relatórios
+
+- [x] Código dos módulos financeiro e relatórios identificado.
+- [ ] Conciliar vendas, recebimentos, despesas, pagamentos e caixa.
+- [ ] Validar contas a pagar e receber.
+- [ ] Conferir receita, custo, margem e lucro.
+- [ ] Validar filtros e exportações.
+- [ ] Comparar relatórios com lançamentos de origem.
+
+## Etapa 6 — Auditoria, qualidade e publicação
+
+- [x] Build de CI observado com sucesso no commit consultado em 07/12/2026.
+- [ ] Criar testes unitários, integração e ponta a ponta.
+- [ ] Auditar schema, constraints, índices, triggers e funções.
+- [ ] Auditar RLS e permissões.
+- [ ] Revisar segredos e variáveis de ambiente.
+- [ ] Testar concorrência e operações repetidas.
+- [ ] Testar backup, restauração e recuperação.
+- [ ] Executar homologação com dados controlados.
+- [ ] Autorizar produção somente após os critérios abaixo.
+
+## Critérios mínimos de homologação
+
+1. Dados persistem corretamente no banco.
+2. Regras funcionam em cenários normais e de erro.
+3. Operações relacionadas são atômicas ou possuem compensação auditável.
+4. Permissões impedem acesso e alteração não autorizados.
+5. Histórico permite rastrear autor, data, motivo e origem, quando aplicável.
+6. Testes demonstram o resultado esperado após recarregar a aplicação.
+
+## Próxima ordem recomendada
+
+1. Reconciliação e reconstrução do banco.
+2. Segurança e permissões.
+3. Testes dos fluxos de estoque, vendas, consignação e financeiro.
+4. Camada de dados e CI/CD.
+5. Desempenho, backup e documentação operacional.
+
+## Estado geral
+
+O repositório contém código para os principais módulos e validação automatizada de build. A homologação funcional completa, a auditoria de segurança e a preparação para produção permanecem pendentes.
