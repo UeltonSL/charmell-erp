@@ -152,7 +152,7 @@ function App() {
         supabase.from('products').select('id,minimum_stock').eq('company_id', companyId).eq('is_active', true),
         supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand,expiration_date').eq('company_id', companyId),
         supabase.from('stock_locations').select('id,location_type').eq('company_id', companyId).eq('is_active', true),
-        supabase.from('company_settings').select('expiration_alert_days,low_stock_alert_enabled').eq('company_id', companyId).maybeSingle(),
+        supabase.from('company_settings').select('expiration_alert_days,low_stock_alert_enabled,timezone').eq('company_id', companyId).maybeSingle(),
       ])
       if (!activeRequest) return
       if (productsRes.error || balancesRes.error || locationsRes.error) { setStockAlertLevel('none'); return }
@@ -218,7 +218,7 @@ function App() {
         </header>
 
         <div className="page-content">
-          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas' ? <SalesModule/> : active === 'Produtos' ? <ProductsModule/> : active === 'Fornecedores' ? <SuppliersModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <DashboardModule onNavigate={setActive}/> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
+          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas' ? <SalesModule/> : active === 'Produtos' ? <ProductsModule/> : active === 'Fornecedores' ? <SuppliersModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <DashboardModule onNavigate={setActive}/> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin} onPreferencesChange={handlePreferencesChange}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
           <footer className="app-footer"><span>© {new Date().getFullYear()} Charmell Gastronomia</span><span>Charmell ERP <b>•</b> Versão inicial 0.1.0</span></footer>
         </div>
       </main>
@@ -226,7 +226,7 @@ function App() {
   )
 }
 
-function SettingsModule({ isAdmin }: { isAdmin: boolean }) {
+function SettingsModule({ isAdmin, onPreferencesChange }: { isAdmin: boolean; onPreferencesChange: (preferences: { theme: 'light' | 'dark'; timezone: string; date_format: string }) => void }) {
   const [showReset, setShowReset] = useState(false)
   const [confirmation, setConfirmation] = useState('')
   const [busy, setBusy] = useState(false)
