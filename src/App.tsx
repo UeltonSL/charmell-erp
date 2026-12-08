@@ -21,6 +21,7 @@ import DashboardModule from './modules/DashboardModule'
 import CompanySettings from './modules/CompanySettings'
 import UserAccessSettings from './modules/UserAccessSettings'
 import SystemPreferencesSettings from './modules/SystemPreferencesSettings'
+import BackupRestoreSettings from './modules/BackupRestoreSettings'
 
 type Section = { label: string; icon: LucideIcon; group: string }
 const sections: Section[] = [
@@ -250,6 +251,7 @@ function SettingsModule({ isAdmin, onPreferencesChange }: { isAdmin: boolean; on
     <CompanySettings />
     <UserAccessSettings isAdmin={isAdmin} />
     <SystemPreferencesSettings isAdmin={isAdmin} onPreferencesChange={onPreferencesChange} />
+    <BackupRestoreSettings isAdmin={isAdmin} />
     <section className="settings-card">
       <div className="settings-card-head"><div className="settings-icon"><ShieldCheck size={20}/></div><div><h2>Segurança e manutenção</h2><p>Ferramentas administrativas da Charmell Gastronomia.</p></div></div>
       <div className="settings-divider"/>
