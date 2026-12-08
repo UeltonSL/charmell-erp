@@ -14,7 +14,7 @@ const money = (v: number) => Number(v || 0).toLocaleString('pt-BR', { style: 'cu
 const typeLabel: Record<string, string> = { finished: 'Produto acabado', ingredient: 'Ingrediente', packaging: 'Embalagem', other: 'Outro material' }
 
 function CatalogModule({ mode }: { mode: Tab }) {
-  const [tab, setTab] = useState<Tab>(mode)
+  const tab = mode
   const [companyId, setCompanyId] = useState('')
   const [products, setProducts] = useState<Product[]>([])
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
@@ -129,10 +129,6 @@ function CatalogModule({ mode }: { mode: Tab }) {
   return <div className="catalog-module">
     <div className="welcome-row"><div><p className="eyebrow">CADASTROS • BASE OPERACIONAL</p><h1>{mode === 'products' ? 'Cadastro de produtos' : 'Cadastro de fornecedores'}</h1><p className="muted">{mode === 'products' ? 'Gerencie ingredientes, embalagens e produtos acabados utilizados pela Charmell.' : 'Gerencie os fornecedores de ingredientes, embalagens e demais materiais.'}</p></div></div>
     <div className="catalog-toolbar">
-      {false && <div className="catalog-tabs">
-        <button className={tab === 'products' ? 'selected' : ''} onClick={() => { setTab('products'); setShowForm(false); setSearch(''); setNotice(''); setError('') }}><Package size={16}/> Produtos <span>{products.length}</span></button>
-        <button className={tab === 'suppliers' ? 'selected' : ''} onClick={() => { setTab('suppliers'); setShowForm(false); setSearch(''); setNotice(''); setError('') }}><Truck size={16}/> Fornecedores <span>{suppliers.length}</span></button>
-      </div>}
       <div className="catalog-actions"><label className="catalog-search"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder={tab === 'products' ? 'Buscar produto ou código...' : 'Buscar fornecedor...'} /></label><button className="primary-button" onClick={startNew}><Plus size={16}/> Novo {tab === 'products' ? 'produto' : 'fornecedor'}</button></div>
     </div>
     {notice && <div className="catalog-notice"><Check size={16}/>{notice}<button onClick={() => setNotice('')} aria-label="Fechar aviso"><X size={15}/></button></div>}
