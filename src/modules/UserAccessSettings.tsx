@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { ShieldCheck, Users, RefreshCw, CheckCircle2, UserPlus, Mail } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -44,7 +45,7 @@ export default function UserAccessSettings({ isAdmin }: { isAdmin: boolean }) {
 
   useEffect(() => { void loadMembers() }, [loadMembers])
 
-  async function sendInvite(event: React.FormEvent<HTMLFormElement>) {
+  async function sendInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !isAdmin || !inviteEmail.trim()) return
     setSendingInvite(true)
