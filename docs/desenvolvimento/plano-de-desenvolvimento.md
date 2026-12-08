@@ -116,7 +116,15 @@ O repositório contém código para os principais módulos e validação automat
 **Estado desta entrega:** etapa homologada. Permanecem melhorias de identificação de usuários, vinculação de contas existentes e granularidade/robustez de permissões, registradas como pendências técnicas futuras.
 
 ### Etapa 3 — Preferências do sistema
-- [ ] Inspecionar estrutura atual para persistência segura das preferências por empresa.
-- [ ] Definir preferências regionais e operacionais sem alterar regras financeiras ou cadastros existentes.
-- [ ] Implementar leitura, edição e gravação com controle de acesso por empresa e perfil.
-- [ ] Validar persistência após recarregar e consistência entre módulos.
+- [x] Criar tabela `company_settings` com uma linha por empresa.
+- [x] Habilitar RLS e restringir leitura a membros e escrita a Administradores.
+- [x] Conceder explicitamente SELECT, INSERT e UPDATE a authenticated na Data API.
+- [x] Implementar tela de preferências regionais, operacionais e de aparência.
+- [x] Disponibilizar tema claro e tema escuro, persistidos por empresa.
+- [x] Integrar prazo de alerta de validade e opção de alerta de estoque mínimo ao indicador do menu Estoque.
+- [x] Aplicar fuso horário e formato de data à data do cabeçalho e cálculo dos alertas.
+- [ ] Testar gravação, permissões, persistência após novo login e alternância dos dois temas.
+- [ ] Aplicar formato numérico e de datas de forma consistente nos demais módulos.
+- [ ] Habilitar outros idiomas/moedas somente após internacionalização completa.
+
+**Estado:** implementação inicial concluída e schema verificado no Supabase; aguardando homologação funcional do usuário.
