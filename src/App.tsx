@@ -129,7 +129,8 @@ function App() {
         </div>
         <div className="company-switch"><div className="company-avatar">C</div><div><strong>Charmell Gastronomia</strong><span>Empresa principal</span></div><ChevronDown size={15}/></div>
         <nav className="side-nav">
-          {groups.map(group => <div className="nav-group" key={group}><p>{group}</p>{sections.filter(item => item.group === group).map(item => {
+          <div className="nav-caption">NAVEGAÇÃO</div>
+          {groups.map((group, groupIndex) => <div className={`nav-group nav-group-${groupIndex}`} key={group}><p><span>{group}</span><i>{String(sections.filter(item => item.group === group).length).padStart(2, "0")}</i></p>{sections.filter(item => item.group === group).map(item => {
             const Icon = item.icon
             return <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => { setActive(item.label); setMobileOpen(false) }}><Icon size={18}/><span>{item.label}</span>{item.label === 'Estoque' && <i className="nav-dot"/>}</button>
           })}</div>)}
