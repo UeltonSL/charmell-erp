@@ -9,7 +9,7 @@
 - Interface em `src/modules/SystemPreferencesSettings.tsx`, integrada em Configurações.
 - Integração de tema, data e alertas operacionais em `src/App.tsx`.
 - Estilos dos temas em `src/styles.css`.
-- **Ainda aguarda validação funcional do usuário.**
+- **Testada e aprovada pelo usuário em 08/12/2026.**
 
 ## Preferências disponíveis
 
@@ -50,4 +50,3 @@ A tabela não concede DELETE ao papel `authenticated`. Os valores permitidos sã
 - O formato numérico está persistido; a aplicação dos formatadores em todos os módulos deve ser feita de forma transversal, sem alterar valores armazenados.
 - O fuso horário e formato de data já afetam a data do cabeçalho e a avaliação do prazo dos alertas de validade; outros módulos que exibem datas precisam ser revisados para adotar o padrão.
 - A preferência de alerta de estoque mínimo controla o indicador do menu; outros pontos de notificação devem adotar a mesma configuração.
-- Executar testes com um Administrador e um usuário não administrador para confirmar gravação, leitura, bloqueio de edição e persistência após novo login.
