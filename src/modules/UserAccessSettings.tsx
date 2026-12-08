@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ShieldCheck, Users, RefreshCw, CheckCircle2 } from 'lucide-react'
+import { ShieldCheck, Users, RefreshCw, CheckCircle2, UserPlus, Mail } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Member = {
@@ -9,6 +9,8 @@ type Member = {
   is_active: boolean
   created_at: string
 }
+
+type Role = 'manager' | 'operator' | 'viewer'
 
 const roleLabels: Record<Member['role'], string> = {
   admin: 'Administrador',
@@ -21,6 +23,9 @@ export default function UserAccessSettings({ isAdmin }: { isAdmin: boolean }) {
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteRole, setInviteRole] = useState<Role>('operator')
+  const [sendingInvite, setSendingInvite] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -38,6 +43,26 @@ export default function UserAccessSettings({ isAdmin }: { isAdmin: boolean }) {
   }, [isAdmin])
 
   useEffect(() => { void loadMembers() }, [loadMembers])
+
+  async function sendInvite(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !isAdmin || !inviteEmail.trim()) return
+    setSendingInvite(true)
+    setError('')
+    setNotice('')
+    const { data, error: inviteError } = await supabase.functions.invoke('invite-company-user', {
+      body: { email: inviteEmail.trim().toLowerCase(), role: inviteRole },
+    })
+    setSendingInvite(false)
+    if (inviteError || data?.error) {
+      setError(data?.error || inviteError?.message || 'Não foi possível enviar o convite.')
+      return
+    }
+    setInviteEmail('')
+    setInviteRole('operator')
+    setNotice(`Convite enviado para ${data.email}. O usuário poderá definir a própria senha pelo link recebido.`)
+    await loadMembers()
+  }
 
   async function updateMember(member: Member, changes: Partial<Pick<Member, 'role' | 'is_active'>>) {
     if (!supabase || !isAdmin || member.role === 'admin') return
@@ -63,13 +88,31 @@ export default function UserAccessSettings({ isAdmin }: { isAdmin: boolean }) {
     <section className="settings-card user-access-card">
       <div className="settings-card-head">
         <div className="settings-icon"><Users size={20}/></div>
-        <div><h2>Usuários e permissões</h2><p>Gerencie os acessos já vinculados à empresa e seus níveis de atuação.</p></div>
+        <div><h2>Usuários e permissões</h2><p>Convide pessoas para acessar o sistema e gerencie os vínculos da empresa.</p></div>
         <button type="button" className="secondary-button user-refresh" onClick={() => void loadMembers()} disabled={loading}><RefreshCw size={14}/> Atualizar</button>
       </div>
-      {!isAdmin ? <p className="permission-note">Somente o administrador pode consultar e gerenciar os acessos da empresa.</p> : loading ? <p className="settings-loading">Carregando usuários...</p> : (
+      {!isAdmin ? <p className="permission-note">Somente o administrador pode consultar e gerenciar os acessos da empresa.</p> : (
         <>
+          <form className="user-invite-form" onSubmit={sendInvite}>
+            <div className="user-invite-heading"><UserPlus size={17}/><strong>Adicionar novo usuário</strong></div>
+            <p>Informe o e-mail da pessoa. Ela receberá um convite para criar a senha e acessar a Charmell.</p>
+            <div className="user-invite-fields">
+              <label>E-mail do novo usuário
+                <input type="email" required value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} placeholder="nome@exemplo.com" autoComplete="off"/>
+              </label>
+              <label>Função inicial
+                <select value={inviteRole} onChange={event => setInviteRole(event.target.value as Role)}>
+                  <option value="manager">Gerente</option>
+                  <option value="operator">Operador</option>
+                  <option value="viewer">Consulta</option>
+                </select>
+              </label>
+              <button type="submit" className="primary-button" disabled={sendingInvite || !inviteEmail.trim()}><Mail size={15}/>{sendingInvite ? 'Enviando convite...' : 'Enviar convite'}</button>
+            </div>
+            <small>Por segurança, novos convites não podem conceder a função Administrador.</small>
+          </form>
           <div className="user-access-intro"><ShieldCheck size={17}/><p>Os administradores têm controle total. Para proteger o acesso principal, contas com função Administrador não podem ser alteradas ou desativadas nesta tela.</p></div>
-          {members.length === 0 ? <p className="settings-loading">Nenhum usuário vinculado encontrado.</p> : (
+          {loading ? <p className="settings-loading">Carregando usuários...</p> : members.length === 0 ? <p className="settings-loading">Nenhum usuário vinculado encontrado.</p> : (
             <div className="user-access-list">
               {members.map(member => (
                 <div className="user-access-row" key={member.id}>
@@ -100,7 +143,7 @@ export default function UserAccessSettings({ isAdmin }: { isAdmin: boolean }) {
           )}
           {error && <div className="catalog-error">{error}</div>}
           {notice && <div className="catalog-notice"><CheckCircle2 size={16}/>{notice}</div>}
-          <p className="user-access-footnote">Esta etapa gerencia os vínculos existentes. Convites por e-mail e permissões individuais por módulo serão habilitados após a configuração segura do serviço administrativo de autenticação.</p>
+          <p className="user-access-footnote">A lista apresenta o identificador da conta. Convites são enviados para e-mails que ainda não possuem cadastro no Auth deste projeto. A matriz de permissões por módulo será uma etapa posterior.</p>
         </>
       )}
     </section>
