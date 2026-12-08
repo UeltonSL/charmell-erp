@@ -1,6 +1,6 @@
 # Plano de desenvolvimento — Charmell ERP
 
-**Última revisão registrada:** 07/12/2026  
+**Última revisão registrada:** 08/12/2026  
 **Branch de referência:** main
 
 Este plano diferencia código identificado de fluxo testado e homologado. A presença de um módulo ou uma compilação bem-sucedida não comprova prontidão operacional.
@@ -92,7 +92,6 @@ Este plano diferencia código identificado de fluxo testado e homologado. A pres
 
 O repositório contém código para os principais módulos e validação automatizada de build. A homologação funcional completa, a auditoria de segurança e a preparação para produção permanecem pendentes.
 
-
 ## Configurações do sistema — implantação incremental
 
 ### Etapa 1 — Dados da empresa
@@ -103,14 +102,21 @@ O repositório contém código para os principais módulos e validação automat
 - [x] **Homologada pelo usuário em 08/12/2026.**
 
 ### Etapa 2 — Usuários e permissões
-- [x] Tela inicial para listar vínculos existentes em `company_members`.
+- [x] Tela para listar vínculos existentes em `company_members`.
 - [x] Alteração de função entre Gerente, Operador e Consulta.
 - [x] Ativação e desativação de vínculos não administradores.
-- [x] Proteção visual contra alteração/desativação de contas Administrador.
-- [x] Implementar convite por e-mail via Edge Function autenticada, com credencial administrativa somente no servidor.
-- [x] Implementar remoção de vínculo e cancelamento de convite via Edge Function autenticada, preservando contas com outros vínculos.
+- [x] Proteção da conta Administrador na interface.
+- [x] Convite por e-mail via Edge Function autenticada, com credencial administrativa somente no servidor.
+- [x] Remoção de vínculo e cancelamento de convite via Edge Function autenticada, preservando contas com outros vínculos.
+- [x] **Fluxos testados e aprovados pelo usuário em 08/12/2026.**
 - [ ] Exibir nome e e-mail dos usuários com política de leitura administrativa adequada.
 - [ ] Definir e aplicar permissões efetivas por módulo, incluindo proteção das operações no banco.
-- [ ] Testar cenários com contas reais de cada função e validar RLS.
+- [ ] Implementar proteção transacional do último administrador e fluxo de associação de contas Auth já existentes.
 
-**Estado desta entrega:** a tela permite convidar novos e-mails ainda não cadastrados no Auth, atribuir Gerente, Operador ou Consulta, administrar vínculos e remover acessos/cancelar convites. A validação prática dos fluxos com contas reais ainda está pendente. A lista ainda exibe identificador parcial, e a matriz de permissões por módulo e a proteção transacional do último administrador permanecem pendentes.
+**Estado desta entrega:** etapa homologada. Permanecem melhorias de identificação de usuários, vinculação de contas existentes e granularidade/robustez de permissões, registradas como pendências técnicas futuras.
+
+### Etapa 3 — Preferências do sistema
+- [ ] Inspecionar estrutura atual para persistência segura das preferências por empresa.
+- [ ] Definir preferências regionais e operacionais sem alterar regras financeiras ou cadastros existentes.
+- [ ] Implementar leitura, edição e gravação com controle de acesso por empresa e perfil.
+- [ ] Validar persistência após recarregar e consistência entre módulos.
