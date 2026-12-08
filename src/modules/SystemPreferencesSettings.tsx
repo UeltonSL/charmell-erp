@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { CalendarClock, Globe2, Moon, Palette, Save, Sun } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -70,7 +71,7 @@ export default function SystemPreferencesSettings({ isAdmin, onThemeChange }: Pr
     setFeedback(null)
   }
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !companyId || !userId || !isAdmin) return
     setSaving(true)
