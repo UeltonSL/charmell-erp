@@ -89,6 +89,7 @@ function App() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [stockAlertLevel, setStockAlertLevel] = useState<'none' | 'warning' | 'critical'>('none')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [datePreferences, setDatePreferences] = useState({ timezone: 'America/Sao_Paulo', dateFormat: 'DD/MM/YYYY' })
 
   useEffect(() => {
     if (!supabase) { setSession(false); return }
@@ -122,8 +123,11 @@ function App() {
       if (!userData.user) return
       const { data: member } = await supabase.from('company_members').select('company_id').eq('user_id', userData.user.id).eq('is_active', true).maybeSingle()
       if (!member) return
-      const { data } = await supabase.from('company_settings').select('theme').eq('company_id', member.company_id).maybeSingle()
-      if (active && data?.theme) setTheme(data.theme as 'light' | 'dark')
+      const { data } = await supabase.from('company_settings').select('theme,timezone,date_format').eq('company_id', member.company_id).maybeSingle()
+      if (active && data) {
+        if (data.theme) setTheme(data.theme as 'light' | 'dark')
+        setDatePreferences({ timezone: data.timezone || 'America/Sao_Paulo', dateFormat: data.date_format || 'DD/MM/YYYY' })
+      }
     }
     void loadTheme()
     return () => { active = false }
@@ -138,25 +142,27 @@ function App() {
       const { data: member, error: memberError } = await supabase.from('company_members').select('company_id').eq('user_id', userData.user.id).eq('is_active', true).maybeSingle()
       if (memberError || !member) { setStockAlertLevel('none'); return }
       const companyId = member.company_id as string
-      const [productsRes, balancesRes, locationsRes] = await Promise.all([
+      const [productsRes, balancesRes, locationsRes, settingsRes] = await Promise.all([
         supabase.from('products').select('id,minimum_stock').eq('company_id', companyId).eq('is_active', true),
         supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand,expiration_date').eq('company_id', companyId),
         supabase.from('stock_locations').select('id,location_type').eq('company_id', companyId).eq('is_active', true),
+        supabase.from('company_settings').select('expiration_alert_days,low_stock_alert_enabled').eq('company_id', companyId).maybeSingle(),
       ])
       if (!activeRequest) return
       if (productsRes.error || balancesRes.error || locationsRes.error) { setStockAlertLevel('none'); return }
       const locations = new Map((locationsRes.data || []).map(location => [location.id, location.location_type]))
       const ownBalances = (balancesRes.data || []).filter(balance => locations.get(balance.stock_location_id) !== 'partner')
-      const localDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
-      const today = localDate(new Date())
-      const inThirtyDays = new Date()
-      inThirtyDays.setDate(inThirtyDays.getDate() + 30)
-      const limitDate = localDate(inThirtyDays)
+      const dateParts = new Intl.DateTimeFormat('en-US', { timeZone: settingsRes.data?.timezone || 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+      const part = (type: string) => dateParts.find(item => item.type === type)?.value || '01'
+      const year = Number(part('year')), month = Number(part('month')), day = Number(part('day'))
+      const today = [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-')
+      const expirationDate = new Date(Date.UTC(year, month - 1, day + Number(settingsRes.data?.expiration_alert_days || 30)))
+      const limitDate = expirationDate.toISOString().slice(0, 10)
       const hasExpired = ownBalances.some(balance => Number(balance.quantity_on_hand) > 0 && balance.expiration_date && balance.expiration_date < today)
       const hasExpiring = ownBalances.some(balance => Number(balance.quantity_on_hand) > 0 && balance.expiration_date && balance.expiration_date >= today && balance.expiration_date <= limitDate)
       const totals = new Map<string, number>()
       ownBalances.forEach(balance => totals.set(balance.product_id, (totals.get(balance.product_id) || 0) + Number(balance.quantity_on_hand || 0)))
-      const hasLowStock = (productsRes.data || []).some(product => Number(product.minimum_stock) > 0 && (totals.get(product.id) || 0) <= Number(product.minimum_stock))
+      const hasLowStock = settingsRes.data?.low_stock_alert_enabled !== false && (productsRes.data || []).some(product => Number(product.minimum_stock) > 0 && (totals.get(product.id) || 0) <= Number(product.minimum_stock))
       setStockAlertLevel(hasExpired ? 'critical' : hasLowStock || hasExpiring ? 'warning' : 'none')
     }
     void loadStockAlerts()
@@ -202,7 +208,7 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Abrir menu"><Menu size={20}/></button><div className="breadcrumb">Charmell <span>/</span> <strong>{active}</strong></div></div>
-          <div className="topbar-actions"><label className="search-box"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no sistema..." /></label><button className="date-chip"><CalendarDays size={16}/>{new Date().toLocaleDateString('pt-BR')}</button><button className="notification-button" aria-label="Notificações"><span/></button></div>
+          <div className="topbar-actions"><label className="search-box"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no sistema..." /></label><button className="date-chip"><CalendarDays size={16}/>{datePreferences.dateFormat === 'YYYY-MM-DD' ? new Intl.DateTimeFormat('en-CA', { timeZone: datePreferences.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) : new Date().toLocaleDateString('pt-BR', { timeZone: datePreferences.timezone })}</button><button className="notification-button" aria-label="Notificações"><span/></button></div>
         </header>
 
         <div className="page-content">
