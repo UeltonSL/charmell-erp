@@ -123,8 +123,8 @@ O repositório contém código para os principais módulos e validação automat
 - [x] Disponibilizar tema claro e tema escuro, persistidos por empresa.
 - [x] Integrar prazo de alerta de validade e opção de alerta de estoque mínimo ao indicador do menu Estoque.
 - [x] Aplicar fuso horário e formato de data à data do cabeçalho e cálculo dos alertas.
-- [ ] Testar gravação, permissões, persistência após novo login e alternância dos dois temas.
+- [x] **Preferências testadas e aprovadas pelo usuário em 08/12/2026.**
 - [ ] Aplicar formato numérico e de datas de forma consistente nos demais módulos.
 - [ ] Habilitar outros idiomas/moedas somente após internacionalização completa.
 
-**Estado:** implementação inicial concluída e schema verificado no Supabase; aguardando homologação funcional do usuário.
+**Estado:** etapa 3 homologada. Permanecem como melhorias futuras a aplicação transversal dos formatos numéricos e de data nos demais módulos e a internacionalização completa.
