@@ -461,3 +461,82 @@
 .company-settings-form .catalog-form-footer .primary-button{display:inline-flex;align-items:center;gap:7px}
 .settings-loading{font-size:11px;color:#92968e;margin:18px 0 2px}
 @media(max-width:650px){.company-settings-form{grid-template-columns:1fr}.company-settings-form>.span-2{grid-column:span 1}.company-settings-form .catalog-form-footer{flex-direction:column-reverse}.company-settings-form .catalog-form-footer button{width:100%}}
+
+
+/* Navegação lateral: hierarquia visual dos módulos */
+.nav-caption{
+  padding:0 10px 9px;
+  margin:0 0 5px;
+  color:#b0b4aa;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1.55px;
+}
+.side-nav{padding:0 2px 8px 0;scrollbar-width:thin;scrollbar-color:#e4e8df transparent}
+.nav-group{
+  margin:0 0 13px;
+  padding:0 0 11px;
+  border-bottom:1px solid #f0f1ec;
+}
+.nav-group:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.nav-group>p{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:0 0 6px;
+  padding:0 10px;
+  color:#858d81;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1.25px;
+}
+.nav-group>p i{
+  min-width:20px;
+  height:18px;
+  display:grid;
+  place-items:center;
+  border-radius:5px;
+  background:#f5f6f2;
+  color:#a1a79c;
+  font-size:8px;
+  font-style:normal;
+  letter-spacing:0;
+}
+.nav-item{
+  position:relative;
+  height:39px;
+  gap:12px;
+  margin:2px 0;
+  padding:0 12px;
+  border-radius:8px;
+  color:#70776d;
+  font-size:11.5px;
+  transition:background .16s ease,color .16s ease,transform .16s ease;
+}
+.nav-item svg{width:17px;height:17px;flex:0 0 17px;color:#929a8e;transition:color .16s ease}
+.nav-item:hover{background:#f6f8f4;color:#3b5840;transform:translateX(2px)}
+.nav-item.active{
+  background:#eaf1e9;
+  color:#2f5138;
+  font-weight:750;
+  box-shadow:inset 0 0 0 1px #e1eadf;
+}
+.nav-item.active::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:8px;
+  bottom:8px;
+  width:3px;
+  border-radius:0 4px 4px 0;
+  background:#557a58;
+}
+.nav-item.active svg{color:#426849}
+@media(max-height:760px){
+  .sidebar{padding-top:17px}
+  .sidebar-brand{padding-bottom:17px}
+  .company-switch{margin-bottom:14px}
+  .nav-group{margin-bottom:9px;padding-bottom:8px}
+  .nav-item{height:35px}
+  .help-card{padding:9px;margin-bottom:9px}
+}
