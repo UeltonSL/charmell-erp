@@ -26,9 +26,9 @@ const defaults: Preferences = {
   theme: 'light',
 }
 
-type Props = { isAdmin: boolean; onThemeChange: (theme: Theme) => void }
+type Props = { isAdmin: boolean; onPreferencesChange: (preferences: Pick<Preferences, 'theme' | 'timezone' | 'date_format'>) => void }
 
-export default function SystemPreferencesSettings({ isAdmin, onThemeChange }: Props) {
+export default function SystemPreferencesSettings({ isAdmin, onPreferencesChange }: Props) {
   const [companyId, setCompanyId] = useState('')
   const [userId, setUserId] = useState('')
   const [values, setValues] = useState<Preferences>(defaults)
@@ -56,7 +56,7 @@ export default function SystemPreferencesSettings({ isAdmin, onThemeChange }: Pr
       if (error) setFeedback({ type: 'error', message: error.message || 'Não foi possível carregar as preferências.' })
       else if (data) {
         setValues({ ...defaults, ...data })
-        onThemeChange(data.theme as Theme)
+        onPreferencesChange({ theme: data.theme as Theme, timezone: data.timezone, date_format: data.date_format })
       }
       setCompanyId(membership.company_id)
       setUserId(authData.user.id)
@@ -64,7 +64,7 @@ export default function SystemPreferencesSettings({ isAdmin, onThemeChange }: Pr
     }
     void load()
     return () => { active = false }
-  }, [onThemeChange])
+  }, [onPreferencesChange])
 
   function update<K extends keyof Preferences>(key: K, value: Preferences[K]) {
     setValues(current => ({ ...current, [key]: value }))
@@ -86,7 +86,7 @@ export default function SystemPreferencesSettings({ isAdmin, onThemeChange }: Pr
       setFeedback({ type: 'error', message: error?.message || 'O banco não confirmou a gravação das preferências.' })
       return
     }
-    onThemeChange(data.theme as Theme)
+    onPreferencesChange({ theme: data.theme as Theme, timezone: values.timezone, date_format: values.date_format })
     setFeedback({ type: 'success', message: 'Preferências salvas com sucesso.' })
   }
 
