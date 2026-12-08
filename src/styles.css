@@ -533,3 +533,11 @@
 .nav-dot{width:7px;height:7px;flex:0 0 7px;background:#d39a51;border-radius:50%;margin-left:auto;box-shadow:0 0 0 3px rgba(211,154,81,.12)}
 .nav-dot.warning{background:#d39a51;box-shadow:0 0 0 3px rgba(211,154,81,.14)}
 .nav-dot.critical{background:#d9534f;box-shadow:0 0 0 3px rgba(217,83,79,.14)}
+
+
+/* Configurações: campos desabilitados mantêm a grade do formulário */
+.company-settings-form fieldset{display:contents;border:0;padding:0;margin:0;min-width:0}
+.company-settings-form fieldset>label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:650;color:#62695f;min-width:0}
+.company-settings-form fieldset>label.span-2{grid-column:span 2}
+.company-settings-form fieldset:disabled input{background:#f7f8f5;color:#737a70;cursor:not-allowed}
+@media(max-width:650px){.company-settings-form fieldset>label.span-2{grid-column:span 1}}
