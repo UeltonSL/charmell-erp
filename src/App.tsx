@@ -22,16 +22,16 @@ import DashboardModule from './modules/DashboardModule'
 type Section = { label: string; icon: LucideIcon; group: string }
 const sections: Section[] = [
   { label: 'Visão geral', icon: LayoutDashboard, group: 'Principal' },
-  { label: 'Vendas e caixa', icon: ShoppingBag, group: 'Operação' },
-  { label: 'Estoque', icon: Boxes, group: 'Operação' },
+  { label: 'Compras', icon: ShoppingCart, group: 'Comercial' },
+  { label: 'Vendas', icon: ShoppingBag, group: 'Comercial' },
+  { label: 'Consignação', icon: Store, group: 'Comercial' },
+  { label: 'Financeiro', icon: Wallet, group: 'Comercial' },
   { label: 'Produtos', icon: Package, group: 'Cadastros' },
   { label: 'Fornecedores', icon: Truck, group: 'Cadastros' },
-  { label: 'Compras', icon: ShoppingCart, group: 'Cadastros' },
-  { label: 'Fichas técnicas', icon: ClipboardList, group: 'Produção' },
+  { label: 'Fichas técnicas', icon: ClipboardList, group: 'Cadastros' },
+  { label: 'Estoque', icon: Boxes, group: 'Produção' },
   { label: 'Produção', icon: Factory, group: 'Produção' },
-  { label: 'Consignação', icon: Store, group: 'Comercial' },
-  { label: 'Financeiro', icon: Wallet, group: 'Gestão' },
-  { label: 'Relatórios', icon: FileText, group: 'Gestão' },
+  { label: 'Relatórios', icon: FileText, group: 'Sistema' },
   { label: 'Configurações', icon: Settings, group: 'Sistema' },
 ]
 
@@ -143,7 +143,7 @@ function App() {
         </header>
 
         <div className="page-content">
-          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas e caixa' ? <SalesModule/> : active === 'Produtos' ? <ProductsModule/> : active === 'Fornecedores' ? <SuppliersModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <DashboardModule onNavigate={setActive}/> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
+          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas' ? <SalesModule/> : active === 'Produtos' ? <ProductsModule/> : active === 'Fornecedores' ? <SuppliersModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <DashboardModule onNavigate={setActive}/> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
           <footer className="app-footer"><span>© {new Date().getFullYear()} Charmell Gastronomia</span><span>Charmell ERP <b>•</b> Versão inicial 0.1.0</span></footer>
         </div>
       </main>
