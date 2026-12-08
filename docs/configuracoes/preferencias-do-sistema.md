@@ -5,6 +5,7 @@
 - Tabela `public.company_settings` criada no Supabase pela migração `20261208030930_company_system_preferences`.
 - RLS habilitado; membros ativos da empresa podem consultar as preferências, mas somente Administradores podem inserir ou alterar.
 - Acesso à Data API concedido explicitamente ao papel `authenticated` para SELECT, INSERT e UPDATE.
+- Índice parcial em `updated_by` para apoiar a integridade da chave estrangeira e as operações de manutenção de usuários.
 - Interface em `src/modules/SystemPreferencesSettings.tsx`, integrada em Configurações.
 - Integração de tema, data e alertas operacionais em `src/App.tsx`.
 - Estilos dos temas em `src/styles.css`.
