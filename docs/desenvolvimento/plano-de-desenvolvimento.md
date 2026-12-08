@@ -98,7 +98,7 @@ Este plano diferencia código identificado de fluxo testado e homologado. A pres
 - Existe o arquivo `database/migrations/20261204164500_optional_recipe_components.sql`, mas essa versão não consta no histórico aplicado. A coluna `recipe_items.component_name` já existe no banco e a função atual `private.save_recipe_version` foi posteriormente substituída por uma versão que grava `Geral`; não aplicar esse arquivo como migration pendente.
 - O repositório mantém duas pastas de migrations e não contém `supabase/config.toml` na pasta Supabase. A descoberta padrão do CLI pode não incluir automaticamente os arquivos de `database/migrations`; é necessário definir uma única fonte de verdade.
 - Schema `public`: 33 tabelas, todas com RLS habilitado, e 70 policies.
-- A consulta inicial não encontrou funções `SECURITY DEFINER` em `public`; isso não equivale a uma auditoria de funções em todos os schemas.
+- Auditoria de funções: 31 funções `SECURITY DEFINER` estão no schema `private`; nenhuma foi encontrada em `public`. Quatorze funções internas do tipo trigger mantêm `EXECUTE` de `PUBLIC`, privilégio desnecessário que será revisto.
 - Advisor de segurança: proteção contra senhas vazadas desabilitada.
 - Advisor de performance: 25 chaves estrangeiras sem índice de cobertura e 5 índices reportados como não utilizados. Nenhum índice foi alterado.
 - **Nenhum reset, drop, repair ou alteração de schema foi executado.**
@@ -144,3 +144,16 @@ O repositório contém código para os principais módulos e validação automat
 - [ ] Habilitar outros idiomas/moedas somente após internacionalização completa.
 
 **Estado:** etapa 3 homologada. Permanecem como melhorias futuras a aplicação transversal dos formatos numéricos e de data nos demais módulos e a internacionalização completa.
+
+
+### Auditoria de segurança preliminar — 08/12/2026
+
+- As 33 tabelas de `public` têm RLS habilitado; foram encontradas 70 policies.
+- A view `stock_balances` está configurada com `security_invoker=true`.
+- Foram identificadas 31 funções `SECURITY DEFINER` no schema `private`. Isso pode ser adequado para operações internas, mas exige revisão de cada corpo e de seus privilégios.
+- Quatorze funções internas que retornam `trigger` mantêm `EXECUTE` concedido a `PUBLIC`. Como são funções de trigger, não são invocáveis diretamente como RPC comum; ainda assim, a permissão é desnecessária e deve ser revogada.
+- Cinco RPCs públicas — `cancel_sale`, `open_cash_register`, `cash_register_manual_movement`, `close_cash_register` e `finalize_sale` — podem ser chamadas pelo papel `anon` por herança de `PUBLIC`. Elas são wrappers `SECURITY INVOKER` que delegam ao schema `private`; o papel `anon` não possui `USAGE` nesse schema, então não foi demonstrada execução anônima bem-sucedida. Mesmo assim, o privilégio público deve ser removido.
+- Doze tabelas possuem policies de escrita que verificam apenas associação ativa à empresa (`is_company_member`), sem restringir a função do membro. Como a tabela `company_members` prevê o papel Consulta (`viewer`), a policy atual permite que esse papel tente inserir/alterar dados diretamente pela API em categorias, unidades, parceiros, produtos, compras, locais de estoque, fornecedores, remessas de consignação e lançamentos/pagamentos financeiros. Isso precisa ser corrigido no RLS, não apenas na interface.
+- O Advisor do Supabase continua sinalizando a proteção contra senhas vazadas desabilitada.
+- Nenhuma permissão, policy ou configuração de Auth foi alterada durante esta auditoria.
+- Próximas correções propostas: matriz de permissões por papel nas policies; revogação de `EXECUTE` público das RPCs e funções internas; habilitação da proteção contra senhas vazadas após aprovação.
