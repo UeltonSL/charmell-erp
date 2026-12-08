@@ -64,3 +64,15 @@ O Charmell ERP possui base de front-end integrada ao cliente Supabase e código 
 - **Tela de preferências:** `src/modules/SystemPreferencesSettings.tsx`, integrada em Configurações. Inclui fuso horário, formato de data, formato numérico, idioma/moeda fixos em pt-BR/BRL, prazo de alerta de validade, alerta de estoque mínimo e temas claro/escuro.
 - **Integrações:** tema carregado no login; cabeçalho respeita fuso/formato de data; indicador do menu Estoque respeita prazo de validade e opção de estoque mínimo.
 - **Status da etapa 3:** **testada e aprovada pelo usuário em 08/12/2026.** Permanecem como melhorias futuras a aplicação transversal dos formatos numéricos e de data nos demais módulos e a internacionalização completa.
+
+
+## Diagnóstico inicial de reconciliação do banco — 08/12/2026
+
+- Projeto Supabase `charmell-erp`: estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Banco registra 39 migrations aplicadas; diretório `supabase/migrations` da branch `main` contém 17 arquivos. A diferença de 22 arquivos está em investigação e impede considerar o repositório uma fonte completa para reconstrução do banco neste momento.
+- Schema `public`: 33 tabelas, todas com RLS habilitado, e 70 policies.
+- Consulta inicial não encontrou funções `SECURITY DEFINER` no schema `public`.
+- Advisor de segurança reporta proteção contra senhas vazadas desabilitada.
+- Advisor de performance reporta 25 FKs sem índice de cobertura e 5 índices sem uso observado. Nenhuma remoção ou criação de índice foi feita nesta fase.
+- Nenhuma alteração de schema, reset ou reparo do histórico de migrations foi executado.
+- Próxima ação: identificar as 22 migrations não presentes no diretório versionado, recuperar os arquivos originais quando possível e comparar a estrutura real com as definições antes de qualquer mudança.
