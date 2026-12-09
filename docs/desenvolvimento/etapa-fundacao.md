@@ -22,7 +22,7 @@
 2. Clonar o repositório.
 3. Executar npm install.
 4. Copiar .env.example para .env.local.
-5. Preencher VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY com os dados do projeto de desenvolvimento.
+5. Preencher VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY com os dados do projeto de desenvolvimento.
 6. Executar npm run dev.
 7. Validar com npm run typecheck e npm run build.
 
