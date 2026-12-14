@@ -11,7 +11,7 @@ type Remittance = { id: string; remittance_code: string; status: string; created
 type OpenItem = { id: string; remittance_id: string; quantity_sent: number; quantity_sold: number; quantity_returned: number; quantity_lost: number; sale_price: number; remittance?: { partner_id: string; remittance_code: string; status: string }; product?: { name: string; unit?: { code: string } | null } }
 type Settlement = { id: string; settlement_code: string; gross_sales: number; partner_commission: number; net_amount: number; paid_amount: number; status: string; created_at: string; partner?: { name: string } | null }
 const money = (n: number) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const qty = (n: number) => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 })
+const qty = (n: number) => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 6 })
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-') }
 const emptyPartner = { name: '', trade_name: '', tax_id: '', contact_name: '', phone: '', email: '', postal_code: '', address: '', city: '', state: '', commission_type: 'fixed_per_unit' as const, commission_value: '0', settlement_frequency: 'weekly', notes: '' }
 
@@ -195,7 +195,7 @@ export default function ConsignmentModule() {
           <div className="panel-heading"><div><h3>Produtos e lotes</h3><p>O preço de venda é informado nesta remessa e pode variar entre parceiros.</p></div><button type="button" className="secondary-button" onClick={()=>setLines([...lines,{lot_id:'',quantity:'1',sale_price:''}])}><Plus size={14}/> Adicionar item</button></div>
           {lines.map((line,index)=><div className="catalog-form-grid" key={index}>
             <label className="span-2">Produto / lote *<select required value={line.lot_id} onChange={e=>{const lot=lots.find(l=>l.lot_id===e.target.value);setLines(lines.map((x,i)=>i===index?{...x,lot_id:e.target.value,sale_price: x.sale_price || String(lot?.product?.sale_price||'')}:x))}}><option value="">Selecione um lote com saldo</option>{selectedLots.map(l=><option key={l.lot_id} value={l.lot_id}>{l.product?.name} • {l.lot_code} • saldo {qty(Number(l.quantity_on_hand))}{l.expiration_date?' • vence '+new Date(l.expiration_date+'T00:00:00').toLocaleDateString('pt-BR'):''}</option>)}</select></label>
-            <label>Quantidade *<input type="number" min="0.0001" step="0.0001" required value={line.quantity} onChange={e=>setLines(lines.map((x,i)=>i===index?{...x,quantity:e.target.value}:x))}/></label>
+            <label>Quantidade *<input type="number" min="0.000001" step="0.000001" required value={line.quantity} onChange={e=>setLines(lines.map((x,i)=>i===index?{...x,quantity:e.target.value}:x))}/></label>
             <label>Preço ao consumidor (R$) *<input type="number" min="0" step="0.01" required value={line.sale_price} onChange={e=>setLines(lines.map((x,i)=>i===index?{...x,sale_price:e.target.value}:x))}/></label>
             {lines.length>1 && <button type="button" className="secondary-button" onClick={()=>setLines(lines.filter((_,i)=>i!==index))}>Remover item</button>}
           </div>)}
