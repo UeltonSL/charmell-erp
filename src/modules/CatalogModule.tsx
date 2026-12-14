@@ -12,6 +12,14 @@ const emptySupplier = { name: '', trade_name: '', tax_id: '', contact_name: '', 
 const emptyProduct = { code: '', name: '', description: '', product_type: 'ingredient', category_id: '', unit_id: '', sale_price: '', minimum_stock: '0', manages_lot: true, manages_expiration: false, purchase_unit_label: 'Unidade', purchase_unit_factor: '1' }
 const money = (v: number) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const typeLabel: Record<string, string> = { finished: 'Produto acabado', ingredient: 'Ingrediente', packaging: 'Embalagem', other: 'Outro material' }
+const productCodePrefix: Record<string, string> = { ingredient: 'ING', packaging: 'EMB', finished: 'PA', other: 'MAT' }
+function nextProductCode(productType: string, codes: string[]) {
+  const prefix = productCodePrefix[productType] || 'PRD'
+  const used = new Set(codes.map(code => code.toUpperCase()))
+  let sequence = 1
+  while (used.has(`${prefix}-${String(sequence).padStart(4, '0')}`)) sequence++
+  return `${prefix}-${String(sequence).padStart(4, '0')}`
+}
 
 function CatalogModule({ mode }: { mode: Tab }) {
   const tab = mode
@@ -66,7 +74,7 @@ function CatalogModule({ mode }: { mode: Tab }) {
     setEditingId('')
     setError('')
     setNotice('')
-    if (tab === 'products') setProductForm({ ...emptyProduct, unit_id: units.find(u => u.code === 'UN')?.id || units[0]?.id || '' })
+    if (tab === 'products') setProductForm({ ...emptyProduct, code: nextProductCode('ingredient', products.map(p => p.code)), unit_id: units.find(u => u.code === 'UN')?.id || units[0]?.id || '' })
     else setSupplierForm(emptySupplier)
     setShowForm(true)
   }
@@ -108,8 +116,25 @@ function CatalogModule({ mode }: { mode: Tab }) {
       return
     }
     setSaving(true); setError('')
-    const payload = { company_id: companyId, code: productForm.code.trim(), name: productForm.name.trim(), description: productForm.description || null, product_type: productForm.product_type, category_id: productForm.category_id || null, unit_id: productForm.unit_id, sale_price: productForm.product_type === 'finished' ? Number(productForm.sale_price) : 0, minimum_stock: Number(productForm.minimum_stock || 0), manages_lot: productForm.manages_lot, manages_expiration: productForm.manages_expiration, purchase_unit_label: productForm.product_type === 'finished' ? null : (productForm.purchase_unit_label.trim() || 'Unidade'), purchase_unit_factor: productForm.product_type === 'finished' ? 1 : Number(productForm.purchase_unit_factor || 1) }
-    const result = editingId ? await supabase.from('products').update(payload).eq('id', editingId).eq('company_id', companyId) : await supabase.from('products').insert(payload)
+    let result: { error: { message: string } | null } 
+    if (editingId) {
+      const payload = { company_id: companyId, code: productForm.code.trim(), name: productForm.name.trim(), description: productForm.description || null, product_type: productForm.product_type, category_id: productForm.category_id || null, unit_id: productForm.unit_id, sale_price: productForm.product_type === 'finished' ? Number(productForm.sale_price) : 0, minimum_stock: Number(productForm.minimum_stock || 0), manages_lot: productForm.manages_lot, manages_expiration: productForm.manages_expiration, purchase_unit_label: productForm.product_type === 'finished' ? null : (productForm.purchase_unit_label.trim() || 'Unidade'), purchase_unit_factor: productForm.product_type === 'finished' ? 1 : Number(productForm.purchase_unit_factor || 1) }
+      result = await supabase.from('products').update(payload).eq('id', editingId).eq('company_id', companyId)
+    } else {
+      let lastError: { message: string } | null = null
+      result = { error: null }
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const { data: existing, error: lookupError } = await supabase.from('products').select('code').eq('company_id', companyId)
+        if (lookupError) { result = { error: lookupError }; break }
+        const code = nextProductCode(productForm.product_type, (existing || []).map(item => item.code))
+        const payload = { company_id: companyId, code, name: productForm.name.trim(), description: productForm.description || null, product_type: productForm.product_type, category_id: productForm.category_id || null, unit_id: productForm.unit_id, sale_price: productForm.product_type === 'finished' ? Number(productForm.sale_price) : 0, minimum_stock: Number(productForm.minimum_stock || 0), manages_lot: productForm.manages_lot, manages_expiration: productForm.manages_expiration, purchase_unit_label: productForm.product_type === 'finished' ? null : (productForm.purchase_unit_label.trim() || 'Unidade'), purchase_unit_factor: productForm.product_type === 'finished' ? 1 : Number(productForm.purchase_unit_factor || 1) }
+        result = await supabase.from('products').insert(payload)
+        if (!result.error) break
+        lastError = result.error
+        if (!/duplicate key|unique constraint/i.test(result.error.message)) break
+      }
+      if (result.error && lastError && /duplicate key|unique constraint/i.test(result.error.message)) result = { error: { message: 'Não foi possível reservar um código interno exclusivo. Tente salvar novamente.' } }
+    }
     setSaving(false)
     if (result.error) { setError(result.error.message); return }
     setShowForm(false); setNotice(editingId ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.')
@@ -149,9 +174,9 @@ function CatalogModule({ mode }: { mode: Tab }) {
         <label className="span-2">Observações<textarea rows={2} value={supplierForm.notes} onChange={e => setSupplierForm({ ...supplierForm, notes: e.target.value })}/></label>
         <div className="catalog-form-footer"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button className="primary-button" disabled={saving}>{saving ? 'Salvando...' : 'Salvar fornecedor'}</button></div>
       </form> : <form onSubmit={saveProduct} className="catalog-form-grid">
-        <label>Código interno *<input required maxLength={40} value={productForm.code} onChange={e => setProductForm({ ...productForm, code: e.target.value.toUpperCase() })} placeholder="Ex.: ING-001"/></label>
+        <label>Código interno automático<input readOnly value={productForm.code} placeholder="Gerado automaticamente"/><small>Gerado pelo sistema conforme o tipo de produto.</small></label>
         <label>Nome do produto *<input required maxLength={160} value={productForm.name} onChange={e => setProductForm({ ...productForm, name: e.target.value })} placeholder="Ex.: Chocolate em pó"/></label>
-        <label>Tipo *<span className="select-wrap"><select value={productForm.product_type} onChange={e => setProductForm({ ...productForm, product_type: e.target.value, category_id: '', sale_price: e.target.value === 'finished' ? (productForm.product_type === 'finished' ? productForm.sale_price : '') : '0' })}><option value="ingredient">Ingrediente</option><option value="packaging">Embalagem</option><option value="finished">Produto acabado</option><option value="other">Outro material</option></select><ChevronDown size={15}/></span></label>
+        <label>Tipo *<span className="select-wrap"><select value={productForm.product_type} onChange={e => setProductForm({ ...productForm, product_type: e.target.value, code: nextProductCode(e.target.value, products.map(p => p.code)), category_id: '', sale_price: e.target.value === 'finished' ? (productForm.product_type === 'finished' ? productForm.sale_price : '') : '0' })}><option value="ingredient">Ingrediente</option><option value="packaging">Embalagem</option><option value="finished">Produto acabado</option><option value="other">Outro material</option></select><ChevronDown size={15}/></span></label>
         <label>Unidade de medida *<span className="select-wrap"><select required value={productForm.unit_id} onChange={e => setProductForm({ ...productForm, unit_id: e.target.value })}><option value="">Selecione</option>{units.map(u => <option key={u.id} value={u.id}>{u.code} — {u.name}</option>)}</select><ChevronDown size={15}/></span></label>
         <label>Categoria<span className="select-wrap"><select value={productForm.category_id} onChange={e => setProductForm({ ...productForm, category_id: e.target.value })}><option value="">Sem categoria</option>{availableCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select><ChevronDown size={15}/></span></label>
         {productForm.product_type === 'finished' && <label>Preço de venda (R$) *<input required type="number" min="0.01" step="0.01" value={productForm.sale_price} onChange={e => setProductForm({ ...productForm, sale_price: e.target.value })}/></label>}
