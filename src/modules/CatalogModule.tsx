@@ -91,7 +91,7 @@ function CatalogModule({ mode }: { mode: Tab }) {
     event.preventDefault()
     if (!supabase || !companyId) return
     setSaving(true); setError('')
-    const payload = { company_id: companyId, ...supplierForm, trade_name: supplierForm.trade_name || null, tax_id: supplierForm.tax_id || null, contact_name: supplierForm.contact_name || null, email: supplierForm.email || null, phone: supplierForm.phone || null, postal_code: supplierForm.postal_code || null, address: supplierForm.address || null, city: supplierForm.city || null, state: supplierForm.state.toUpperCase() || null, notes: supplierForm.notes || null }
+    const payload = { company_id: companyId, ...supplierForm, trade_name: supplierForm.trade_name.trim() || supplierForm.name.trim(), tax_id: supplierForm.tax_id || null, contact_name: supplierForm.contact_name || null, email: supplierForm.email || null, phone: supplierForm.phone || null, postal_code: supplierForm.postal_code || null, address: supplierForm.address || null, city: supplierForm.city || null, state: supplierForm.state.toUpperCase() || null, notes: supplierForm.notes || null }
     const result = editingId ? await supabase.from('suppliers').update(payload).eq('id', editingId).eq('company_id', companyId) : await supabase.from('suppliers').insert(payload)
     setSaving(false)
     if (result.error) { setError(result.error.message); return }
@@ -137,7 +137,7 @@ function CatalogModule({ mode }: { mode: Tab }) {
       <div className="catalog-form-heading"><div><h2>{editingId ? 'Editar' : 'Novo'} {tab === 'products' ? 'produto' : 'fornecedor'}</h2><p>Preencha os dados abaixo. Campos com * são obrigatórios.</p></div><button className="icon-button" onClick={() => setShowForm(false)} aria-label="Fechar formulário"><X size={17}/></button></div>
       {tab === 'suppliers' ? <form onSubmit={saveSupplier} className="catalog-form-grid">
         <label className="span-2">Razão social / Nome *<input required maxLength={160} value={supplierForm.name} onChange={e => setSupplierForm({ ...supplierForm, name: e.target.value })}/></label>
-        <label>Nome fantasia<input value={supplierForm.trade_name} onChange={e => setSupplierForm({ ...supplierForm, trade_name: e.target.value })}/></label>
+        <label>Nome fantasia <small>Se não informado, será igual à razão social.</small><input value={supplierForm.trade_name} onChange={e => setSupplierForm({ ...supplierForm, trade_name: e.target.value })}/></label>
         <label>CPF / CNPJ<input value={supplierForm.tax_id} onChange={e => setSupplierForm({ ...supplierForm, tax_id: e.target.value })}/></label>
         <label>Contato<input value={supplierForm.contact_name} onChange={e => setSupplierForm({ ...supplierForm, contact_name: e.target.value })}/></label>
         <label>Telefone<input value={supplierForm.phone} onChange={e => setSupplierForm({ ...supplierForm, phone: e.target.value })}/></label>
