@@ -174,7 +174,7 @@ export default function PurchasesModule() {
               {!product?.manages_expiration && <label>Validade<input type="date" value={item.expiration_date} onChange={e => updateItem(index,{expiration_date:e.target.value})}/></label>}
               <label className="span-2">Observação do item<input value={item.notes} onChange={e => updateItem(index,{notes:e.target.value})}/></label>
             </div>
-            <div className="purchase-line-total"><span>Entrada no estoque: {(Number(item.quantity || 0) * Number(item.purchase_unit_factor || 0)).toLocaleString('pt-BR')} {product?.unit?.code || ''} · Custo por {product?.unit?.code || 'unidade'}: {money(Number(item.package_unit_cost || 0) / Math.max(Number(item.purchase_unit_factor || 1),0.0001))}</span><strong>Total: {money(lineTotal)}</strong></div>
+            <div className="purchase-line-total"><span>Entrada no estoque: {(Number(item.quantity || 0) * Number(item.purchase_unit_factor || 0)).toLocaleString('pt-BR',{maximumFractionDigits:6})} {product?.unit?.code || ''} · Custo por {product?.unit?.code || 'unidade'}: {money(Number(item.package_unit_cost || 0) / Math.max(Number(item.purchase_unit_factor || 1),0.0001))}</span><strong>Total: {money(lineTotal)}</strong></div>
           </div>
         })}</div>
         <div className="purchase-grand-total"><span>Total estimado da compra</span><strong>{money(total)}</strong></div>
