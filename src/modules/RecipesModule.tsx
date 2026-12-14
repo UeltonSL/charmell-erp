@@ -8,7 +8,7 @@ type Recipe = { id: string; product_id: string; version: number; yield_quantity:
 type RecipeItem = { id?: string; recipe_id?: string; ingredient_product_id: string; quantity: number; unit_cost_snapshot: number; line_cost: number; line_order: number; component_name?: string | null; notes: string | null }
 type DraftItem = { product_id: string; quantity: string; notes: string }
 const money = (value: number) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const quantity = (value: number) => Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 })
+const quantity = (value: number) => Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 6 })
 const emptyItem = (): DraftItem => ({ product_id: '', quantity: '1', notes: '' })
 const productTypeLabel: Record<string, string> = { ingredient: 'Ingrediente', packaging: 'Embalagem' }
 
@@ -147,7 +147,7 @@ export default function RecipesModule() {
       <div className="catalog-form-heading"><div><h2>Nova versão da ficha técnica</h2><p>Os custos são calculados pelo custo médio atual de cada ingrediente ou embalagem.</p></div><button className="icon-button" onClick={() => setShowForm(false)} aria-label="Fechar formulário"><X size={17}/></button></div>
       <form onSubmit={saveRecipe} className="catalog-form-grid">
         <label className="span-2">Produto acabado *<span className="select-wrap"><select required value={formProductId} onChange={e => setFormProductId(e.target.value)}><option value="">Selecione o produto acabado</option>{finishedProducts.map(p => <option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}</select><ChevronDown size={15}/></span></label>
-        <label>Rendimento da receita *<input required type="number" min="0.0001" step="0.0001" value={yieldQuantity} onChange={e => setYieldQuantity(e.target.value)}/><small className="recipe-field-help">Na unidade cadastrada no produto acabado.</small></label>
+        <label>Rendimento da receita *<input required type="number" min="0.000001" step="0.000001" value={yieldQuantity} onChange={e => setYieldQuantity(e.target.value)}/><small className="recipe-field-help">Na unidade cadastrada no produto acabado.</small></label>
         <label>Unidade de saída<input readOnly value={productById.get(formProductId)?.unit?.code || 'Selecione o produto'}/></label>
         <label className="span-2">Modo de preparo<textarea rows={3} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Descreva o modo de preparo..."/></label>
         <div className="recipe-items-heading span-2"><div><h3>Composição da receita</h3><p>Adicione ingredientes e embalagens na ordem desejada. O mesmo item pode aparecer em várias linhas.</p></div><button type="button" className="secondary-button" onClick={() => setDraftItems(current => [...current, emptyItem()])}><Plus size={14}/> Adicionar item</button></div>
@@ -156,7 +156,7 @@ export default function RecipesModule() {
           const lineCost = Number(item.quantity || 0) * Number(product?.average_cost || 0)
           return <div className="recipe-ingredient-row" key={itemIndex}>
             <div className="recipe-ingredient-name"><span>Insumo / embalagem *</span><span className="select-wrap"><select required value={item.product_id} onChange={e => updateItem(itemIndex,{product_id:e.target.value})}><option value="">Selecione o insumo</option>{ingredients.map(p => <option key={p.id} value={p.id}>{p.code} — {p.name} ({productTypeLabel[p.product_type]})</option>)}</select><ChevronDown size={15}/></span></div>
-            <label>Quantidade *<input required type="number" min="0.0001" step="0.0001" value={item.quantity} onChange={e => updateItem(itemIndex,{quantity:e.target.value})}/></label>
+            <label>Quantidade *<input required type="number" min="0.000001" step="0.000001" value={item.quantity} onChange={e => updateItem(itemIndex,{quantity:e.target.value})}/></label>
             <label>Custo unitário<input readOnly value={money(Number(product?.average_cost || 0)) + (product?.unit?.code ? ' / ' + product.unit.code : '')}/></label>
             <div className="recipe-ingredient-cost"><small>Custo do item</small><strong>{money(lineCost)}</strong></div>
             <label className="recipe-ingredient-note">Observação<input value={item.notes} onChange={e => updateItem(itemIndex,{notes:e.target.value})} placeholder="Opcional"/></label>
