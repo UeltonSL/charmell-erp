@@ -10,7 +10,13 @@ type DraftItem = { product_id: string; quantity: string; unit_code: string; note
 const money = (value: number) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const quantity = (value: number) => Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 6 })
 const emptyItem = (): DraftItem => ({ product_id: '', quantity: '1', unit_code: '', notes: '' })
-${helper}
+const isLengthUnit = (code?: string | null) => code === 'M' || code === 'CM'
+const convertLength = (value: number, fromCode: string, toCode: string) => {
+  if (fromCode === toCode) return value
+  if (fromCode === 'M' && toCode === 'CM') return value * 100
+  if (fromCode === 'CM' && toCode === 'M') return value / 100
+  return value
+}
 const productTypeLabel: Record<string, string> = { ingredient: 'Ingrediente', packaging: 'Embalagem' }
 
 export default function RecipesModule() {
