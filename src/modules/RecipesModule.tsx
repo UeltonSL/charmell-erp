@@ -118,7 +118,7 @@ export default function RecipesModule() {
       p_yield_quantity: Number(yieldQuantity),
       p_instructions: instructions,
       p_notes: notes,
-      p_items: draftItems.map(item => { const stockUnit = productById.get(item.product_id)?.unit?.code || ''; return { product_id: item.product_id, quantity: Number(item.quantity), notes: item.notes || null } }),
+      p_items: draftItems.map(item => ({ product_id: item.product_id, quantity: Number(item.quantity), notes: item.notes || null })),
     })
     setSaving(false)
     if (saveError) { setError(saveError.message); return }
