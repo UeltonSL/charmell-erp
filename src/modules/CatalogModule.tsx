@@ -59,7 +59,7 @@ function CatalogModule({ mode }: { mode: Tab }) {
     else {
       setProducts((productResult.data || []) as unknown as Product[])
       setSuppliers((supplierResult.data || []) as Supplier[])
-      setUnits(((unitResult.data || []) as Option[]).filter(unit => ['KG', 'L', 'M', 'UN'].includes(unit.code || ''))
+      setUnits(((unitResult.data || []) as Option[]).filter(unit => ['KG', 'L', 'M', 'UN'].includes(unit.code || '')))
       setCategories((categoryResult.data || []) as Option[])
     }
     setLoading(false)
@@ -118,7 +118,6 @@ function CatalogModule({ mode }: { mode: Tab }) {
       return
     }
     setSaving(true); setError('')
-    const stockUnitCode = units.find(u => u.id === productForm.unit_id)?.code || 'UN'
     const normalizedPurchaseFactor = Number(productForm.purchase_unit_factor || 1)
     let result: { error: { message: string } | null } 
     if (editingId) {
