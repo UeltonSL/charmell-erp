@@ -16,7 +16,7 @@ const today = () => { const d = new Date(); return [d.getFullYear(), String(d.ge
 const emptyPartner = { name: '', trade_name: '', tax_id: '', contact_name: '', phone: '', email: '', postal_code: '', address: '', city: '', state: '', commission_type: 'fixed_per_unit' as const, commission_value: '0', settlement_frequency: 'weekly', notes: '' }
 
 export default function ConsignmentModule() {
-  const [tab, setTab] = useState<'partners' | 'remittances' | 'settlements'>('partners')
+  const [tab, setTab] = useState<'partners' | 'remittances' | 'settlements'>('remittances')
   const [companyId, setCompanyId] = useState('')
   const [partners, setPartners] = useState<Partner[]>([])
   const [locations, setLocations] = useState<Location[]>([])
@@ -152,13 +152,13 @@ export default function ConsignmentModule() {
     <div className="welcome-row"><div><p className="eyebrow">COMERCIAL • OPERAÇÃO EXTERNA</p><h1>Consignação</h1><p className="muted">Controle os produtos enviados, vendas informadas pelos parceiros, devoluções e acertos.</p></div></div>
     <div className="catalog-toolbar">
       <div className="catalog-tabs">
-        <button className={tab==='partners'?'selected':''} onClick={()=>{setTab('partners');setPartnerFormOpen(false);setError('');setNotice('')}}><Store size={16}/> Parceiros <span>{partners.length}</span></button>
+        
         <button className={tab==='remittances'?'selected':''} onClick={()=>{setTab('remittances');setPartnerFormOpen(false);setError('');setNotice('')}}><Package size={16}/> Remessas <span>{remittances.length}</span></button>
         <button className={tab==='settlements'?'selected':''} onClick={()=>{setTab('settlements');setPartnerFormOpen(false);setError('');setNotice('')}}><Wallet size={16}/> Acertos <span>{settlements.length}</span></button>
       </div>
       <div className="catalog-actions">
-        {tab==='partners' && <label className="catalog-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar parceiro..."/></label>}
-        {tab==='partners' && <button className="primary-button" onClick={()=>startPartner()}><Plus size={16}/> Novo parceiro</button>}
+        
+        
         {tab==='remittances' && <button className="primary-button" onClick={()=>{setPartnerId(partners.find(p=>p.is_active)?.id||'');setSourceLocationId(locations[0]?.id||'');setLines([{lot_id:'',quantity:'1',sale_price:''}]);setRemittanceFormOpen(true);setError('')}}><Plus size={16}/> Nova remessa</button>}
       </div>
     </div>
