@@ -9,13 +9,6 @@ type Location = { id: string; name: string; location_type: string }
 type PurchaseItem = { id?: string; product_id: string; quantity: string; unit_cost: string; purchase_unit_label: string; purchase_unit_factor: string; factor_unit_code: string; package_unit_cost: string; lot_code: string; manufacture_date: string; expiration_date: string; notes: string }
 type Purchase = { id: string; document_number: string | null; purchased_at: string; status: string; total_amount: number; notes: string | null; supplier?: { name: string; trade_name: string | null } | null; item_count?: number }
 const emptyItem = (): PurchaseItem => ({ product_id: '', quantity: '1', unit_cost: '0', purchase_unit_label: 'Unidade', purchase_unit_factor: '1', factor_unit_code: '', package_unit_cost: '0', lot_code: '', manufacture_date: '', expiration_date: '', notes: '' })
-const isLengthUnit = (code?: string | null) => code === 'M' || code === 'CM'
-const convertLength = (value: number, fromCode: string, toCode: string) => {
-  if (fromCode === toCode) return value
-  if (fromCode === 'M' && toCode === 'CM') return value * 100
-  if (fromCode === 'CM' && toCode === 'M') return value / 100
-  return value
-}
 const money = (v: number) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dateToday = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-') }
 const statusLabel: Record<string,string> = { draft: 'Rascunho', received: 'Recebida', cancelled: 'Cancelada' }
@@ -117,7 +110,7 @@ export default function PurchasesModule() {
       purchaseId = data.id
       setEditingId(purchaseId)
     }
-    const itemPayload = items.map(item => { const stockUnitCode = products.find(p => p.id === item.product_id)?.unit?.code || ''; const factor = convertLength(Number(item.purchase_unit_factor), item.factor_unit_code || stockUnitCode, stockUnitCode); return ({ company_id: companyId, purchase_id: purchaseId, product_id: item.product_id, quantity: Number(item.quantity) * factor, unit_cost: Number(item.package_unit_cost) / factor, purchase_quantity: Number(item.quantity), purchase_unit_label: item.purchase_unit_label.trim(), purchase_unit_factor: factor, package_unit_cost: Number(item.package_unit_cost), lot_code: item.lot_code.trim() || null, manufacture_date: item.manufacture_date || null, expiration_date: item.expiration_date || null, notes: item.notes.trim() || null }) })
+    const itemPayload = items.map(item => { const stockUnitCode = products.find(p => p.id === item.product_id)?.unit?.code || ''; const factor = Number(item.purchase_unit_factor); return ({ company_id: companyId, purchase_id: purchaseId, product_id: item.product_id, quantity: Number(item.quantity) * factor, unit_cost: Number(item.package_unit_cost) / factor, purchase_quantity: Number(item.quantity), purchase_unit_label: item.purchase_unit_label.trim(), purchase_unit_factor: factor, package_unit_cost: Number(item.package_unit_cost), lot_code: item.lot_code.trim() || null, manufacture_date: item.manufacture_date || null, expiration_date: item.expiration_date || null, notes: item.notes.trim() || null }) })
     const { error: itemsError } = await supabase.from('purchase_items').insert(itemPayload)
     setSaving(false)
     if (itemsError) { setError('A compra foi criada, mas houve falha ao gravar os itens. Abra o rascunho e tente salvar novamente. ' + itemsError.message); await load(); return }
@@ -173,7 +166,7 @@ export default function PurchasesModule() {
               <label className="span-2">Produto / insumo *<span className="select-wrap"><select required value={item.product_id} onChange={e => { const selected = products.find(p => p.id === e.target.value); updateItem(index,{product_id:e.target.value, purchase_unit_label:selected?.purchase_unit_label || 'Unidade', purchase_unit_factor:String(selected?.purchase_unit_factor || 1), factor_unit_code:selected?.unit?.code || '', package_unit_cost:'0'}) }}><option value="">Selecione</option>{products.map(p => <option key={p.id} value={p.id}>{p.code} — {p.name} ({productTypeLabel[p.product_type]})</option>)}</select><ChevronDown size={15}/></span></label>
               <label>Quantidade de embalagens *<input required type="number" min="0.000001" step="0.000001" value={item.quantity} onChange={e => updateItem(index,{quantity:e.target.value})}/></label>
               <label>Tipo de embalagem *<input required maxLength={40} value={item.purchase_unit_label} onChange={e => updateItem(index,{purchase_unit_label:e.target.value})} placeholder="Ex.: Garrafa, pacote, lata"/></label>
-              <label>Conteúdo por embalagem ({item.factor_unit_code || product?.unit?.code || 'unidade'}) *<input required type="number" min="0.000001" step="0.000001" value={item.purchase_unit_factor} onChange={e => updateItem(index,{purchase_unit_factor:e.target.value})}/></label>{isLengthUnit(product?.unit?.code) && <label>Unidade do conteúdo<span className="select-wrap"><select value={item.factor_unit_code || product?.unit?.code || 'M'} onChange={e => updateItem(index,{purchase_unit_factor:String(convertLength(Number(item.purchase_unit_factor || 1),item.factor_unit_code || product?.unit?.code || e.target.value,e.target.value)),factor_unit_code:e.target.value})}><option value="M">Metro (m)</option><option value="CM">Centímetro (cm)</option></select><ChevronDown size={15}/></span><small>Conversão automática para a unidade de estoque.</small></label>}
+              <label>Conteúdo por embalagem ({item.factor_unit_code || product?.unit?.code || 'unidade'}) *<input required type="number" min="0.000001" step="0.000001" value={item.purchase_unit_factor} onChange={e => updateItem(index,{purchase_unit_factor:e.target.value})}/></label>
               <label>Custo por embalagem (R$) *<input required type="number" min="0" step="0.01" value={item.package_unit_cost} onChange={e => updateItem(index,{package_unit_cost:e.target.value})}/></label>
               {product?.manages_expiration && <label>Data de validade *<input required type="date" value={item.expiration_date} onChange={e => updateItem(index,{expiration_date:e.target.value})}/></label>}
               <label>Código do lote<input value={item.lot_code} onChange={e => updateItem(index,{lot_code:e.target.value})} placeholder="Opcional"/></label>
