@@ -110,7 +110,7 @@ export default function PurchasesModule() {
       purchaseId = data.id
       setEditingId(purchaseId)
     }
-    const itemPayload = items.map(item => { const stockUnitCode = products.find(p => p.id === item.product_id)?.unit?.code || ''; const factor = Number(item.purchase_unit_factor); return ({ company_id: companyId, purchase_id: purchaseId, product_id: item.product_id, quantity: Number(item.quantity) * factor, unit_cost: Number(item.package_unit_cost) / factor, purchase_quantity: Number(item.quantity), purchase_unit_label: item.purchase_unit_label.trim(), purchase_unit_factor: factor, package_unit_cost: Number(item.package_unit_cost), lot_code: item.lot_code.trim() || null, manufacture_date: item.manufacture_date || null, expiration_date: item.expiration_date || null, notes: item.notes.trim() || null }) })
+    const itemPayload = items.map(item => { const factor = Number(item.purchase_unit_factor); return ({ company_id: companyId, purchase_id: purchaseId, product_id: item.product_id, quantity: Number(item.quantity) * factor, unit_cost: Number(item.package_unit_cost) / factor, purchase_quantity: Number(item.quantity), purchase_unit_label: item.purchase_unit_label.trim(), purchase_unit_factor: factor, package_unit_cost: Number(item.package_unit_cost), lot_code: item.lot_code.trim() || null, manufacture_date: item.manufacture_date || null, expiration_date: item.expiration_date || null, notes: item.notes.trim() || null }) })
     const { error: itemsError } = await supabase.from('purchase_items').insert(itemPayload)
     setSaving(false)
     if (itemsError) { setError('A compra foi criada, mas houve falha ao gravar os itens. Abra o rascunho e tente salvar novamente. ' + itemsError.message); await load(); return }
