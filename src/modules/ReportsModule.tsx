@@ -7,7 +7,8 @@ type SaleItem = { sale_id:string; product_id:string; quantity:number; unit_price
 type Entry = { id:string; direction:'income'|'expense'; description:string; category:string; amount:number; due_date:string; is_cancelled:boolean }
 type Payment = { financial_entry_id:string; amount:number; paid_at:string }
 type Production = { id:string; batch_code:string; produced_quantity:number|null; total_cost:number; unit_cost:number; status:string; completed_at:string|null; product?:{name:string}|null }
-type Purchase = { id:string; total_amount:number; status:string; received_at:string|null; purchased_at:string }
+type Purchase = { id:string; document_number:string|null; total_amount:number; status:string; received_at:string|null; purchased_at:string; notes:string|null; supplier?:{name:string;trade_name:string|null}|null }
+type PurchaseLine = { id:string; purchase_id:string; quantity:number; purchase_quantity:number|null; purchase_unit_label:string|null; package_unit_cost:number|null; unit_cost:number; line_total:number; lot_code:string|null; expiration_date:string|null; product?:{name:string;code:string;unit?:{code:string}|null}|null }
 type Consumption = { id:string; product_id:string; quantity_delta:number; unit_cost:number; created_at:string; product?:{name:string;code:string;product_type:string;unit?:{code:string}|null}|null }
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const qty=(v:number)=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:3})
@@ -24,10 +25,13 @@ export default function ReportsModule(){
  const [payments,setPayments]=useState<Payment[]>([])
  const [production,setProduction]=useState<Production[]>([])
  const [purchases,setPurchases]=useState<Purchase[]>([])
+ const [purchaseLines,setPurchaseLines]=useState<PurchaseLine[]>([])
+ const [purchaseSearch,setPurchaseSearch]=useState('')
+ const [expandedPurchase,setExpandedPurchase]=useState('')
  const [consumption,setConsumption]=useState<Consumption[]>([])
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
- const [tab,setTab]=useState<'sales'|'finance'|'production'|'consumption'>('sales')
+ const [tab,setTab]=useState<'sales'|'finance'|'production'|'purchases'|'consumption'>('sales')
 
  const load=useCallback(async()=>{
   if(!supabase)return
@@ -44,7 +48,7 @@ export default function ReportsModule(){
    supabase.from('financial_entries').select('id,direction,description,category,amount,due_date,is_cancelled').eq('company_id',company),
    supabase.from('financial_payments').select('financial_entry_id,amount,paid_at').eq('company_id',company).gte('paid_at',from).lte('paid_at',to),
    supabase.from('production_orders').select('id,batch_code,produced_quantity,total_cost,unit_cost,status,completed_at,product:products(name)').eq('company_id',company).eq('status','completed').gte('completed_at',start).lte('completed_at',end).order('completed_at',{ascending:false}).limit(1000),
-   supabase.from('purchase_orders').select('id,total_amount,status,received_at,purchased_at').eq('company_id',company).eq('status','received').gte('purchased_at',from).lte('purchased_at',to).limit(1000),
+   supabase.from('purchase_orders').select('id,document_number,total_amount,status,received_at,purchased_at,notes,supplier:suppliers(name,trade_name)').eq('company_id',company).gte('purchased_at',from).lte('purchased_at',to).order('purchased_at',{ascending:false}).limit(1000),
    supabase.from('stock_movements').select('id,product_id,quantity_delta,unit_cost,created_at,product:products(name,code,product_type,unit:measure_units(code))').eq('company_id',company).eq('movement_type','production_consumption').gte('created_at',start).lte('created_at',end).order('created_at',{ascending:false}).limit(5000)
   ])
   const firstError=saleRes.error||entryRes.error||paymentRes.error||productionRes.error||purchaseRes.error||consumptionRes.error
@@ -58,7 +62,10 @@ export default function ReportsModule(){
    itemRows=(itemData||[]) as unknown as SaleItem[]
   }
   setSales(saleRows);setItems(itemRows);setEntries((entryRes.data||[]) as Entry[]);setPayments((paymentRes.data||[]) as Payment[])
-  setProduction((productionRes.data||[]) as unknown as Production[]);setPurchases((purchaseRes.data||[]) as Purchase[]);setConsumption((consumptionRes.data||[]) as unknown as Consumption[])
+  setProduction((productionRes.data||[]) as unknown as Production[]);setPurchases((purchaseRes.data||[]) as unknown as Purchase[]);
+  const purchaseIds=(purchaseRes.data||[]).map(p=>p.id)
+  if(purchaseIds.length){const {data:lineData,error:lineError}=await supabase.from('purchase_items').select('id,purchase_id,quantity,purchase_quantity,purchase_unit_label,package_unit_cost,unit_cost,line_total,lot_code,expiration_date,product:products(name,code,unit:measure_units(code))').eq('company_id',company).in('purchase_id',purchaseIds);if(lineError){setError(lineError.message);setLoading(false);return}setPurchaseLines((lineData||[]) as unknown as PurchaseLine[])}else setPurchaseLines([])
+  setConsumption((consumptionRes.data||[]) as unknown as Consumption[])
   setLoading(false)
  },[from,to])
  useEffect(()=>{void load()},[load])
@@ -82,7 +89,8 @@ export default function ReportsModule(){
  },[items,sales])
  const productionQty=production.reduce((s,p)=>s+Number(p.produced_quantity||0),0)
  const productionCost=production.reduce((s,p)=>s+Number(p.total_cost||0),0)
- const purchaseTotal=purchases.reduce((s,p)=>s+Number(p.total_amount||0),0)
+ const purchaseTotal=purchases.filter(p=>p.status==='received').reduce((s,p)=>s+Number(p.total_amount||0),0)
+ const purchaseRows=purchases.filter(p=>[p.document_number||'',p.supplier?.trade_name||'',p.supplier?.name||''].join(' ').toLowerCase().includes(purchaseSearch.toLowerCase()))
  const consumptionRows=useMemo(()=>{
   const map=new Map<string,{id:string;name:string;code:string;unit:string;quantity:number;cost:number}>()
   consumption.forEach(m=>{
@@ -122,7 +130,7 @@ export default function ReportsModule(){
   <div className="welcome-row"><div><p className="eyebrow">GESTÃO • INDICADORES DO NEGÓCIO</p><h1>Relatórios</h1><p className="muted">Analise vendas, resultado financeiro, produção e compras em um único lugar.</p></div><button className="secondary-button" onClick={()=>void load()}><RefreshCw size={14}/> Atualizar</button></div>
   <div className="reports-toolbar"><div><label>De <input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>Até <input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label></div><button className="primary-button" onClick={exportCsv} disabled={!productRows.length}><Download size={15}/> Exportar vendas CSV</button></div>
   {error&&<div className="catalog-error"><AlertCircle size={16}/>{error}</div>}
-  <div className="reports-tabs"><button className={tab==='sales'?'active':''} onClick={()=>setTab('sales')}><ShoppingBag size={15}/> Vendas</button><button className={tab==='finance'?'active':''} onClick={()=>setTab('finance')}><Wallet size={15}/> Financeiro</button><button className={tab==='production'?'active':''} onClick={()=>setTab('production')}><Factory size={15}/> Produção e compras</button><button className={tab==='consumption'?'active':''} onClick={()=>setTab('consumption')}><Package size={15}/> Consumo de insumos</button></div>
+  <div className="reports-tabs"><button className={tab==='sales'?'active':''} onClick={()=>setTab('sales')}><ShoppingBag size={15}/> Vendas</button><button className={tab==='finance'?'active':''} onClick={()=>setTab('finance')}><Wallet size={15}/> Financeiro</button><button className={tab==='production'?'active':''} onClick={()=>setTab('production')}><Factory size={15}/> Produção</button><button className={tab==='purchases'?'active':''} onClick={()=>setTab('purchases')}><ShoppingBag size={15}/> Compras</button><button className={tab==='consumption'?'active':''} onClick={()=>setTab('consumption')}><Package size={15}/> Consumo de insumos</button></div>
   {loading?<div className="catalog-empty">Carregando relatórios...</div>:<>
    {tab==='sales'&&<>
     <div className="reports-metrics"><article><span>Faturamento de vendas</span><strong>{money(saleTotal)}</strong><small>{validSales.length} venda(s) concluída(s)</small></article><article><span>Custo dos produtos vendidos</span><strong>{money(cogs)}</strong><small>Com base no custo gravado em cada item</small></article><article><span>Margem bruta estimada</span><strong>{money(grossProfit)}</strong><small>{gross>0?(grossProfit/gross*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% do faturamento':'Sem vendas no período'}</small></article><article><span>Descontos concedidos</span><strong>{money(validSales.reduce((s,x)=>s+Number(x.discount_amount||0),0))}</strong><small>Somatório dos descontos das vendas</small></article></div>
@@ -143,6 +151,13 @@ export default function ReportsModule(){
     </section>
    </>}
   </>}
+   {tab==='purchases'&&<>
+    <div className="reports-toolbar"><div><label>Buscar nota ou fornecedor <input value={purchaseSearch} onChange={e=>setPurchaseSearch(e.target.value)} placeholder="Número da nota ou fornecedor..."/></label></div></div>
+    <div className="reports-metrics"><article><span>Compras no período</span><strong>{purchaseRows.length}</strong><small>Inclui rascunhos e recebidas</small></article><article><span>Valor das compras</span><strong>{money(purchaseRows.filter(p=>p.status!=='cancelled').reduce((s,p)=>s+Number(p.total_amount||0),0))}</strong><small>Exclui compras canceladas</small></article><article><span>Compras recebidas</span><strong>{purchaseRows.filter(p=>p.status==='received').length}</strong><small>Com entrada no estoque</small></article><article><span>Em rascunho</span><strong>{purchaseRows.filter(p=>p.status==='draft').length}</strong><small>Aguardando recebimento</small></article></div>
+    <section className="reports-card"><div className="sales-panel-heading"><div><h2>Consulta de compras</h2><p>Use o período acima ou busque pelo número da nota e fornecedor. Abra uma compra para consultar os itens.</p></div><span>{purchaseRows.length} registro(s)</span></div>
+    {purchaseRows.length?<div className="table-scroll"><table className="catalog-table"><thead><tr><th>Nota / documento</th><th>Fornecedor</th><th>Data</th><th>Itens</th><th>Total</th><th>Situação</th><th>Detalhes</th></tr></thead><tbody>{purchaseRows.map(p=>{const lines=purchaseLines.filter(i=>i.purchase_id===p.id);return <><tr key={p.id}><td><strong>{p.document_number||'Sem documento'}</strong><small>{p.id.slice(0,8).toUpperCase()}</small></td><td>{p.supplier?.trade_name||p.supplier?.name||'—'}</td><td>{dateLabel(p.purchased_at)}</td><td>{lines.length}</td><td>{money(Number(p.total_amount||0))}</td><td>{p.status==='received'?'Recebida':p.status==='draft'?'Rascunho':p.status==='cancelled'?'Cancelada':p.status}</td><td><button className="secondary-button" onClick={()=>setExpandedPurchase(expandedPurchase===p.id?'':p.id)}>{expandedPurchase===p.id?'Ocultar':'Ver itens'}</button></td></tr>{expandedPurchase===p.id&&<tr key={p.id+'-detail'}><td colSpan={7}><div className="table-scroll"><table className="catalog-table"><thead><tr><th>Produto</th><th>Quantidade</th><th>Custo compra</th><th>Total</th><th>Lote</th><th>Validade</th></tr></thead><tbody>{lines.map(i=><tr key={i.id}><td><strong>{i.product?.name||'Produto'}</strong><small>{i.product?.code||'—'}</small></td><td>{qty(Number(i.purchase_quantity??i.quantity))} {i.purchase_unit_label||i.product?.unit?.code||''}</td><td>{money(Number(i.package_unit_cost??i.unit_cost))}</td><td>{money(Number(i.line_total??Number(i.quantity)*Number(i.unit_cost)))}</td><td>{i.lot_code||'—'}</td><td>{dateLabel(i.expiration_date)}</td></tr>)}</tbody></table></div>{p.notes&&<p className="catalog-footnote">Observações: {p.notes}</p>}</td></tr>}</>})}</tbody></table></div>:<div className="catalog-empty">Nenhuma compra encontrada no período.</div>}
+    </section>
+   </>}
    {tab==='consumption'&&<>
     <div className="reports-metrics"><article><span>Gasto com insumos consumidos</span><strong>{money(consumptionTotal)}</strong><small>Custo dos lotes efetivamente consumidos</small></article><article><span>Quantidade consumida</span><strong>{qty(consumptionQty)}</strong><small>Soma de ingredientes e embalagens</small></article><article><span>Insumos utilizados</span><strong>{consumptionRows.length}</strong><small>Itens diferentes no período</small></article><article><span>Média mensal de gasto</span><strong>{money(monthlyConsumption.length?consumptionTotal/monthlyConsumption.length:0)}</strong><small>Considera meses com movimentação</small></article></div>
     <section className="reports-card"><div className="sales-panel-heading"><div><h2>Consumo por insumo</h2><p>Ordenado pelo maior custo consumido; use esta lista para planejar cotações e compras em volume</p></div><span>{consumptionRows.length} item(ns)</span></div>
