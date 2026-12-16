@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertCircle, ArrowDownRight, ArrowUpRight, Boxes, CalendarClock, Check, ClipboardCheck, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { AlertCircle, ArrowDownRight, ArrowLeftRight, ArrowUpRight, Boxes, CalendarClock, Check, ClipboardCheck, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Product = { id:string; code:string; name:string; product_type:string; minimum_stock:number; manages_expiration:boolean; average_cost:number; unit?:{code:string}|null }
@@ -35,6 +35,13 @@ export default function StockModule(){
  const [movementStartDate,setMovementStartDate]=useState('')
  const [movementEndDate,setMovementEndDate]=useState('')
  const [showAdjustment,setShowAdjustment]=useState(false)
+ const [showTransfer,setShowTransfer]=useState(false)
+ const [transferSourceId,setTransferSourceId]=useState('')
+ const [transferDestinationId,setTransferDestinationId]=useState('')
+ const [transferProductId,setTransferProductId]=useState('')
+ const [transferLotId,setTransferLotId]=useState('')
+ const [transferQty,setTransferQty]=useState('1')
+ const [transferNotes,setTransferNotes]=useState('')
  const [direction,setDirection]=useState<'in'|'out'>('in')
  const [productId,setProductId]=useState('')
  const [locationId,setLocationId]=useState('')
@@ -76,10 +83,12 @@ export default function StockModule(){
   setCountItems((itemRes.data||[]) as {inventory_count_id:string;difference:number}[])
   const ownLocations=(locationRes.data||[]).filter(l=>l.location_type!=='partner')
   if(!countLocationId&&ownLocations.length)setCountLocationId(ownLocations.find(l=>l.location_type==='own')?.id||ownLocations[0].id)
+  if(ownLocations.length){const first=ownLocations.find(l=>l.location_type==='own')?.id||ownLocations[0].id;setTransferSourceId(old=>old||first);setTransferDestinationId(old=>old||ownLocations.find(l=>l.id!==first)?.id||'')}
   if(!locationId&&ownLocations.length)setLocationId(ownLocations.find(l=>l.location_type==='own')?.id||ownLocations[0].id)
   if(!productId&&productRes.data?.length)setProductId(productRes.data[0].id)
+  if(!transferProductId&&productRes.data?.length)setTransferProductId(productRes.data[0].id)
   setLoading(false)
- },[countLocationId,locationId,productId])
+ },[countLocationId,locationId,productId,transferProductId])
  useEffect(()=>{void load()},[load])
 
  const productMap=useMemo(()=>new Map(products.map(p=>[p.id,p])),[products])
@@ -108,6 +117,8 @@ export default function StockModule(){
  const selectedProduct=productMap.get(productId)
  const selectedLots=balances.filter(b=>b.product_id===productId&&b.stock_location_id===locationId&&Number(b.quantity_on_hand)>0)
  const countLots=balances.filter(b=>b.stock_location_id===countLocationId&&productMap.has(b.product_id))
+ const transferLots=balances.filter(b=>b.product_id===transferProductId&&b.stock_location_id===transferSourceId&&Number(b.quantity_on_hand)>0)
+ const selectedTransferLot=transferLots.find(b=>b.lot_id===transferLotId)
  const canManage=role==='admin'||role==='manager'
 
  function openAdjustment(){
@@ -127,6 +138,19 @@ export default function StockModule(){
   setSaving(false)
   if(rpcError){setError(rpcError.message);return}
   setShowAdjustment(false);setNotice('Ajuste registrado. O histórico foi preservado e o saldo atualizado.');await load()
+ }
+ function openTransfer(){setError('');setNotice('');setTransferLotId('');setTransferQty('1');setTransferNotes('');setShowTransfer(true)}
+ async function submitTransfer(event:FormEvent){
+  event.preventDefault()
+  if(!supabase||!companyId||!transferProductId||!transferSourceId||!transferDestinationId||!transferLotId||Number(transferQty)<=0)return
+  setSaving(true);setError('')
+  const {data,error:rpcError}=await supabase.rpc('transfer_stock',{
+   p_company_id:companyId,p_product_id:transferProductId,p_source_location_id:transferSourceId,
+   p_destination_location_id:transferDestinationId,p_lot_id:transferLotId,p_quantity:Number(transferQty),p_notes:transferNotes||null,
+  })
+  setSaving(false)
+  if(rpcError){setError(rpcError.message);return}
+  setShowTransfer(false);setNotice('Transferência '+(data?.transfer_code||'')+' registrada. Saldo e histórico atualizados nos dois locais.');await load()
  }
  async function submitCount(event:FormEvent){
   event.preventDefault()
@@ -161,7 +185,7 @@ export default function StockModule(){
      <section className="stock-alert-card"><div><AlertCircle size={17}/><strong>Reposição necessária</strong></div>{lowRows.length?lowRows.slice(0,5).map(r=><p key={r.product.id}><span>{r.product.name}</span><b>{qty(r.quantity)} / mín. {qty(Number(r.product.minimum_stock))} {r.product.unit?.code||''}</b></p>):<small>Nenhum produto abaixo do estoque mínimo.</small>}</section>
      <section className="stock-alert-card expiry"><div><CalendarClock size={17}/><strong>Validade em atenção</strong></div>{[...expired,...expiring].slice(0,5).map(b=><p key={b.lot_id}><span>{productMap.get(b.product_id)?.name||'Produto'} • {b.lot_code}</span><b>{b.expiration_date&&dateLabel(b.expiration_date)} · {qty(b.quantity_on_hand)}</b></p>)}{!expired.length&&!expiring.length&&<small>Nenhum lote próximo do vencimento.</small>}</section>
     </div>
-    <div className="catalog-toolbar"><div className="catalog-actions"><label className="catalog-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto ou código..."/></label><span className="select-wrap"><select value={locationFilter} onChange={e=>setLocationFilter(e.target.value)}><option value="all">Todos os locais</option>{ownLocations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></span></div>{canManage&&<button className="primary-button" onClick={openAdjustment}><Plus size={15}/> Ajustar estoque</button>}</div>
+    <div className="catalog-toolbar"><div className="catalog-actions"><label className="catalog-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto ou código..."/></label><span className="select-wrap"><select value={locationFilter} onChange={e=>setLocationFilter(e.target.value)}><option value="all">Todos os locais</option>{ownLocations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></span></div>{canManage&&<div className="catalog-actions"><button className="secondary-button" onClick={openTransfer}><ArrowLeftRight size={15}/> Transferir estoque</button><button className="primary-button" onClick={openAdjustment}><Plus size={15}/> Ajustar estoque</button></div>}</div>
     <section className="catalog-table-card"><div className="table-scroll"><table className="catalog-table"><thead><tr><th>Produto</th><th>Tipo</th><th>Saldo total</th><th>Estoque mínimo</th><th>Lotes ativos</th><th>Valor estimado</th><th>Status</th></tr></thead><tbody>{filteredRows.map(r=><tr key={r.product.id}><td><strong>{r.product.name}</strong><small>{r.product.code}</small></td><td>{typeLabels[r.product.product_type]||'Outro'}</td><td><strong>{qty(r.quantity)} {r.product.unit?.code||''}</strong></td><td>{qty(Number(r.product.minimum_stock))}</td><td>{r.lots}</td><td>{money(r.value)}</td><td><span className={r.quantity<=0?'status-inactive':r.quantity<=Number(r.product.minimum_stock)?'status-pending':'status-active'}>{r.quantity<=0?'Sem estoque':r.quantity<=Number(r.product.minimum_stock)?'Estoque baixo':'Normal'}</span></td></tr>)}</tbody></table></div>{!filteredRows.length&&<div className="catalog-empty">Nenhum produto encontrado.</div>}</section>
    </>}
    {tab==='movements'&&<>
@@ -186,6 +210,14 @@ export default function StockModule(){
     <section className="catalog-table-card"><div className="sales-panel-heading"><div><h2>Inventários anteriores</h2><p>Histórico das contagens físicas concluídas</p></div></div><div className="table-scroll"><table className="catalog-table"><thead><tr><th>Inventário</th><th>Local</th><th>Data</th><th>Itens contados</th><th>Diferenças</th></tr></thead><tbody>{counts.map(c=>{const rows=countItems.filter(i=>i.inventory_count_id===c.id);return <tr key={c.id}><td><strong>{c.count_code}</strong></td><td>{locationMap.get(c.stock_location_id)?.name||'—'}</td><td>{new Date(c.counted_at).toLocaleString('pt-BR')}</td><td>{rows.length}</td><td>{rows.filter(i=>Number(i.difference)!==0).length}</td></tr>})}</tbody></table></div>{!counts.length&&<div className="catalog-empty">Nenhum inventário concluído ainda.</div>}</section>
    </>}
   </>}
+  {showTransfer&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setShowTransfer(false)}}><section className="confirm-modal stock-adjust-modal" role="dialog" aria-modal="true"><button className="modal-close" aria-label="Fechar" disabled={saving} onClick={()=>setShowTransfer(false)}><X size={18}/></button><div className="modal-warning-icon"><ArrowLeftRight size={21}/></div><p className="eyebrow">CONTROLE DE ESTOQUE</p><h2>Transferir estoque</h2><p className="modal-description">Transfere o saldo entre locais, mantendo o lote, a validade e o custo unitário. A operação gera as duas movimentações no histórico.</p><form onSubmit={submitTransfer} className="stock-adjust-form">
+   <label>Produto *<select required value={transferProductId} onChange={e=>{setTransferProductId(e.target.value);setTransferLotId('')}}>{products.map(p=><option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}</select></label>
+   <div className="stock-adjust-grid"><label>Origem *<select required value={transferSourceId} onChange={e=>{setTransferSourceId(e.target.value);setTransferLotId('')}}>{ownLocations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label><label>Destino *<select required value={transferDestinationId} onChange={e=>setTransferDestinationId(e.target.value)}><option value="">Selecione</option>{ownLocations.filter(l=>l.id!==transferSourceId).map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label></div>
+   <label>Lote de origem *<select required value={transferLotId} onChange={e=>{setTransferLotId(e.target.value);setTransferQty('1')}}><option value="">Selecione o lote</option>{transferLots.map(b=><option key={b.lot_id} value={b.lot_id}>{b.lot_code} · Saldo {qty(b.quantity_on_hand)} · Validade {dateLabel(b.expiration_date)}</option>)}</select></label>
+   <div className="stock-adjust-grid"><label>Quantidade *<input required type="number" min="0.000001" max={selectedTransferLot?.quantity_on_hand||undefined} step="0.000001" value={transferQty} onChange={e=>setTransferQty(e.target.value)}/></label><label>Custo unitário<input readOnly value={selectedTransferLot?money(Number(selectedTransferLot.unit_cost)):'—'}/></label></div>
+   <label>Observação<textarea rows={2} value={transferNotes} onChange={e=>setTransferNotes(e.target.value)} placeholder="Ex.: envio de material para produção"/></label>
+   <div className="modal-actions"><button type="button" className="secondary-button" disabled={saving} onClick={()=>setShowTransfer(false)}>Cancelar</button><button className="primary-button" disabled={saving||!selectedTransferLot||Number(transferQty)<=0||Number(transferQty)>Number(selectedTransferLot?.quantity_on_hand||0)||transferSourceId===transferDestinationId}>{saving?'Transferindo...':'Confirmar transferência'}</button></div>
+  </form></section></div>}
   {showAdjustment&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setShowAdjustment(false)}}><section className="confirm-modal stock-adjust-modal" role="dialog" aria-modal="true"><button className="modal-close" aria-label="Fechar" disabled={saving} onClick={()=>setShowAdjustment(false)}><X size={18}/></button><div className="modal-warning-icon"><SlidersHorizontal size={21}/></div><p className="eyebrow">CONTROLE DE ESTOQUE</p><h2>Ajuste manual</h2><p className="modal-description">O ajuste cria uma nova movimentação no histórico. Não altera nem apaga registros anteriores.</p><form onSubmit={saveAdjustment} className="stock-adjust-form">
    <div className="stock-direction"><button type="button" className={direction==='in'?'selected':''} onClick={()=>{setDirection('in');setLotId('')}}><ArrowDownRight size={15}/> Entrada</button><button type="button" className={direction==='out'?'selected':''} onClick={()=>{setDirection('out');setLotId('')}}><ArrowUpRight size={15}/> Saída</button></div>
    <label>Produto *<select required value={productId} onChange={e=>{setProductId(e.target.value);setLotId('')}}>{products.map(p=><option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}</select></label>
