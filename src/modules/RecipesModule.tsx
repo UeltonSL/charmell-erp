@@ -10,13 +10,6 @@ type DraftItem = { product_id: string; quantity: string; unit_code: string; note
 const money = (value: number) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const quantity = (value: number) => Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 6 })
 const emptyItem = (): DraftItem => ({ product_id: '', quantity: '1', unit_code: '', notes: '' })
-const isLengthUnit = (code?: string | null) => code === 'M' || code === 'CM'
-const convertLength = (value: number, fromCode: string, toCode: string) => {
-  if (fromCode === toCode) return value
-  if (fromCode === 'M' && toCode === 'CM') return value * 100
-  if (fromCode === 'CM' && toCode === 'M') return value / 100
-  return value
-}
 const productTypeLabel: Record<string, string> = { ingredient: 'Ingrediente', packaging: 'Embalagem' }
 
 export default function RecipesModule() {
@@ -77,7 +70,7 @@ export default function RecipesModule() {
   })
   const draftTotal = draftItems.reduce((sum, item) => {
     const product = productById.get(item.product_id)
-    return sum + convertLength(Number(item.quantity || 0), item.unit_code || product?.unit?.code || '', product?.unit?.code || '') * Number(product?.average_cost || 0)
+    return sum + Number(item.quantity || 0) * Number(product?.average_cost || 0)
   }, 0)
   const yieldNumber = Number(yieldQuantity || 0)
   const draftUnitCost = yieldNumber > 0 ? draftTotal / yieldNumber : 0
@@ -125,7 +118,7 @@ export default function RecipesModule() {
       p_yield_quantity: Number(yieldQuantity),
       p_instructions: instructions,
       p_notes: notes,
-      p_items: draftItems.map(item => { const stockUnit = productById.get(item.product_id)?.unit?.code || ''; return { product_id: item.product_id, quantity: convertLength(Number(item.quantity), item.unit_code || stockUnit, stockUnit), notes: item.notes || null } }),
+      p_items: draftItems.map(item => { const stockUnit = productById.get(item.product_id)?.unit?.code || ''; return { product_id: item.product_id, quantity: Number(item.quantity), notes: item.notes || null } }),
     })
     setSaving(false)
     if (saveError) { setError(saveError.message); return }
@@ -160,11 +153,11 @@ export default function RecipesModule() {
         <div className="recipe-items-heading span-2"><div><h3>Composição da receita</h3><p>Adicione ingredientes e embalagens na ordem desejada. O mesmo item pode aparecer em várias linhas.</p></div><button type="button" className="secondary-button" onClick={() => setDraftItems(current => [...current, emptyItem()])}><Plus size={14}/> Adicionar item</button></div>
         <div className="recipe-stage-ingredients span-2">{draftItems.map((item, itemIndex) => {
           const product = productById.get(item.product_id)
-          const stockQuantity = convertLength(Number(item.quantity || 0), item.unit_code || product?.unit?.code || '', product?.unit?.code || '')
+          const stockQuantity = Number(item.quantity || 0)
           const lineCost = stockQuantity * Number(product?.average_cost || 0)
           return <div className="recipe-ingredient-row" key={itemIndex}>
             <div className="recipe-ingredient-name"><span>Insumo / embalagem *</span><span className="select-wrap"><select required value={item.product_id} onChange={e => { const selected = productById.get(e.target.value); updateItem(itemIndex,{product_id:e.target.value,unit_code:selected?.unit?.code || ''}) }}><option value="">Selecione o insumo</option>{ingredients.map(p => <option key={p.id} value={p.id}>{p.code} — {p.name} ({productTypeLabel[p.product_type]})</option>)}</select><ChevronDown size={15}/></span></div>
-            <label>Quantidade ({item.unit_code || product?.unit?.code || 'unidade'}) *<input required type="number" min="0.000001" step="0.000001" value={item.quantity} onChange={e => updateItem(itemIndex,{quantity:e.target.value})}/></label>{isLengthUnit(product?.unit?.code) && <label>Unidade da quantidade<span className="select-wrap"><select value={item.unit_code || product?.unit?.code || 'M'} onChange={e => updateItem(itemIndex,{quantity:String(convertLength(Number(item.quantity || 0),item.unit_code || product?.unit?.code || e.target.value,e.target.value)),unit_code:e.target.value})}><option value="M">Metro (m)</option><option value="CM">Centímetro (cm)</option></select><ChevronDown size={15}/></span><small>O sistema converte para a unidade de estoque.</small></label>}
+            <label>Quantidade ({item.unit_code || product?.unit?.code || 'unidade'}) *<input required type="number" min="0.000001" step="0.000001" value={item.quantity} onChange={e => updateItem(itemIndex,{quantity:e.target.value})}/></label>
             <label>Custo unitário<input readOnly value={money(Number(product?.average_cost || 0)) + (product?.unit?.code ? ' / ' + product.unit.code : '')}/></label>
             <div className="recipe-ingredient-cost"><small>Custo do item</small><strong>{money(lineCost)}</strong></div>
             <label className="recipe-ingredient-note">Observação<input value={item.notes} onChange={e => updateItem(itemIndex,{notes:e.target.value})} placeholder="Opcional"/></label>
@@ -191,6 +184,6 @@ export default function RecipesModule() {
     </section>
     <div className="recipe-history-row"><div><History size={16}/><span>Histórico de versões</span><small>{recipes.length - currentRecipes.length} versão(ões) anterior(es)</small></div><button className="secondary-button" onClick={() => setShowHistory(value => !value)}>{showHistory ? 'Ocultar histórico' : 'Consultar histórico'}</button></div>
     {showHistory && <section className="catalog-table-card"><div className="table-scroll"><table className="catalog-table"><thead><tr><th>Produto</th><th>Versão</th><th>Data</th><th>Custo da receita</th><th>Custo unitário</th></tr></thead><tbody>{recipes.filter(r => !r.is_current).map(recipe => { const p = productById.get(recipe.product_id); return <tr key={recipe.id}><td><strong>{p?.name || 'Produto'}</strong><small>{p?.code || '—'}</small></td><td>v{recipe.version}</td><td>{new Date(recipe.created_at).toLocaleDateString('pt-BR')}</td><td>{money(Number(recipe.total_cost))}</td><td>{money(Number(recipe.unit_cost))}</td></tr> })}{!recipes.some(r => !r.is_current) && <tr><td colSpan={5}>Nenhuma versão anterior registrada.</td></tr>}</tbody></table></div></section>}
-    <p className="catalog-footnote">Cada salvamento cria uma nova versão e preserva os itens e custos anteriores. As quantidades são convertidas automaticamente entre metro (m) e centímetro (cm), mantendo o estoque e os custos na unidade cadastrada para cada insumo.</p>
+    <p className="catalog-footnote">Cada salvamento cria uma nova versão e preserva os itens e custos anteriores. Todas as quantidades são informadas diretamente na unidade principal do produto: KG, L, M ou UN.</p>
   </div>
 }
