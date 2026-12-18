@@ -255,7 +255,7 @@ begin
   if v_company is null then raise exception 'Venda direta não encontrada.'; end if;
   select cm.role into v_role from public.company_members cm
     where cm.company_id=v_company and cm.user_id=v_user and cm.is_active;
-  if v_role not in ('admin','manager') then raise exception 'Somente administrador ou gerente pode cancelar venda direta.'; end if;
+  if coalesce(v_role,'') not in ('admin','manager') then raise exception 'Somente administrador ou gerente pode cancelar venda direta.'; end if;
   if v_status<>'completed' then raise exception 'Somente vendas concluídas podem ser canceladas.'; end if;
   select e.id into v_entry from public.financial_entries e
     where e.company_id=v_company and e.origin_type='direct_sale' and e.origin_id=p_direct_sale_id for update;
