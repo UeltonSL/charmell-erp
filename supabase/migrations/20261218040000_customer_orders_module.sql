@@ -48,6 +48,7 @@ create table public.customer_order_items (
   unit_price numeric(14,4) not null check (unit_price > 0),
   line_total numeric(14,2) not null check (line_total > 0),
   created_at timestamptz not null default now(),
+  constraint customer_order_items_company_id_id_key unique(company_id,id),
   constraint customer_order_items_order_fk foreign key(company_id,customer_order_id)
     references public.customer_orders(company_id,id),
   constraint customer_order_items_product_fk foreign key(company_id,product_id)
