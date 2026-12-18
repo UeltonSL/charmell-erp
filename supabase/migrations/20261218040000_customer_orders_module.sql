@@ -306,4 +306,84 @@ create trigger trg_partner_stock_location
 after insert or update of partner_type,is_active on public.partners
 for each row execute function private.create_partner_stock_location();
 
+-- Mantém o procedimento de reinicialização compatível com os novos módulos comerciais.
+create or replace function private.perform_company_reset()
+returns jsonb language plpgsql security definer set search_path = ''
+as $function$
+declare v_user_id uuid:=auth.uid(); v_company_id uuid; v_company_count integer; v_counts jsonb:='{}'::jsonb; v_count bigint;
+begin
+ if v_user_id is null then raise exception 'Sessão autenticada necessária.'; end if;
+ select count(*) into v_company_count from public.company_members cm where cm.user_id=v_user_id and cm.role='admin' and cm.is_active=true;
+ if v_company_count<>1 then raise exception 'É necessário possuir acesso de administrador ativo em exatamente uma empresa para reiniciar os dados.'; end if;
+ select cm.company_id into v_company_id from public.company_members cm where cm.user_id=v_user_id and cm.role='admin' and cm.is_active=true limit 1;
+ perform set_config('app.company_reset','true',true);
+
+ delete from public.financial_payments where company_id=v_company_id and financial_entry_id in
+   (select id from public.financial_entries where company_id=v_company_id and origin_type in ('direct_sale','customer_order'));
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('pagamentos_venda_direta_encomenda',v_count);
+ delete from public.financial_entries where company_id=v_company_id and origin_type in ('direct_sale','customer_order');
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('lancamentos_venda_direta_encomenda',v_count);
+
+ delete from public.customer_order_stock_allocations where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('alocacoes_estoque_encomendas',v_count);
+ delete from public.customer_order_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_encomendas',v_count);
+ delete from public.customer_orders where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('encomendas',v_count);
+ delete from public.direct_sale_stock_allocations where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('alocacoes_estoque_venda_direta',v_count);
+ delete from public.direct_sale_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_venda_direta',v_count);
+ delete from public.direct_sales where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('vendas_diretas',v_count);
+
+ delete from public.sale_payments where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('pagamentos_vendas',v_count);
+ delete from public.cash_register_movements where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('movimentacoes_caixa',v_count);
+ delete from public.sale_stock_allocations where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('alocacoes_estoque_vendas',v_count);
+ delete from public.sale_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_vendas',v_count);
+ delete from public.sales where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('vendas',v_count);
+ delete from public.cash_register_sessions where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('sessoes_caixa',v_count);
+ delete from public.consignment_settlement_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_acerto_consignacao',v_count);
+ delete from public.consignment_settlements where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('acertos_consignacao',v_count);
+ delete from public.consignment_remittance_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_remessa_consignacao',v_count);
+ delete from public.consignment_remittances where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('remessas_consignacao',v_count);
+ delete from public.production_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_producao',v_count);
+ delete from public.production_orders where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('ordens_producao',v_count);
+ delete from public.recipe_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_ficha_tecnica',v_count);
+ delete from public.recipes where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('fichas_tecnicas',v_count);
+ delete from public.stock_movements where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('movimentacoes_estoque',v_count);
+ delete from public.stock_lots where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('lotes_estoque',v_count);
+ delete from public.purchase_items where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('itens_compra',v_count);
+ delete from public.purchase_orders where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('compras',v_count);
+ delete from public.products where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('produtos',v_count);
+ delete from public.suppliers where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('fornecedores',v_count);
+ delete from public.stock_locations where company_id=v_company_id and partner_id is not null;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('locais_estoque_parceiros',v_count);
+ delete from public.partners where company_id=v_company_id;
+ get diagnostics v_count=row_count; v_counts:=v_counts||jsonb_build_object('parceiros',v_count);
+ insert into public.company_reset_history(company_id,performed_by,deleted_counts) values(v_company_id,v_user_id,v_counts);
+ return jsonb_build_object('company_id',v_company_id,'reset_at',now(),'deleted_counts',v_counts);
+end;
+$function$;
+
 commit;
