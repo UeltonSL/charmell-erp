@@ -208,7 +208,7 @@ export default function ConsignmentModule() {
     : <section className="catalog-table-card">
       <div className="catalog-form-card" style={{margin:0,border:0,boxShadow:'none'}}>
         <form onSubmit={settle} className="catalog-form-grid">
-          <label>Parceiro *<select required value={settlementPartner} onChange={e=>{setSettlementPartner(e.target.value);setQuantities({});setPaidAmount('0')}}><option value="">Selecione o parceiro</option>{partners.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label>Parceiro *<select required value={settlementPartner} onChange={e=>{setSettlementPartner(e.target.value);setQuantities({});setPaidAmount('0')}}><option value="">Selecione o parceiro</option>{filteredPartners.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label>Valor recebido agora (R$)<input type="number" min="0" step="0.01" value={paidAmount} onChange={e=>setPaidAmount(e.target.value)}/></label>
           <label>Período inicial<input type="date" value={periodStart} onChange={e=>setPeriodStart(e.target.value)}/></label>
           <label>Período final<input type="date" value={periodEnd} onChange={e=>setPeriodEnd(e.target.value)}/></label>
