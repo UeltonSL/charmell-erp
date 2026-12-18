@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AlertCircle, Check, ClipboardList, Plus, RefreshCw, Search, ShoppingBag, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
