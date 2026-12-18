@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { AlertCircle, Check, ClipboardList, Plus, RefreshCw, Search, ShoppingBag, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Partner = { id:string; name:string; trade_name:string|null; is_active:boolean }
+type Partner = { id:string; partner_type:'consignment'|'direct_sale'|'both'; name:string; trade_name:string|null; is_active:boolean }
 type Product = { id:string; code:string; name:string; sale_price:number; unit?:{code:string}|null }
 type Location = { id:string; name:string; location_type:string }
 type Balance = { product_id:string; stock_location_id:string; quantity_on_hand:number; expiration_date:string|null }
@@ -51,7 +51,7 @@ export default function DirectSalesModule(){
   if(memberError||!member){setError('Empresa ativa não encontrada.');setLoading(false);return}
   const company=member.company_id as string
   const [p,l,pr,b,s,i,e] = await Promise.all([
-   supabase.from('partners').select('id,name,trade_name,is_active').eq('company_id',company).eq('is_active',true).order('name'),
+   supabase.from('partners').select('id,name,trade_name,partner_type,is_active').eq('company_id',company).eq('is_active',true).in('partner_type',['direct_sale','both']).order('name'),
    supabase.from('stock_locations').select('id,name,location_type').eq('company_id',company).eq('is_active',true).in('location_type',['own','production']).order('name'),
    supabase.from('products').select('id,code,name,sale_price,unit:measure_units(code)').eq('company_id',company).eq('product_type','finished').eq('is_active',true).order('name'),
    supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand,expiration_date').eq('company_id',company).gt('quantity_on_hand',0),
