@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 type Partner = { id:string; name:string; trade_name:string|null; is_active:boolean }
 type Product = { id:string; code:string; name:string; sale_price:number; unit?:{code:string}|null }
 type Location = { id:string; name:string; location_type:string }
-type Balance = { product_id:string; stock_location_id:string; quantity_on_hand:number }
+type Balance = { product_id:string; stock_location_id:string; quantity_on_hand:number; expiration_date:string|null }
 type Line = { product_id:string; quantity:string; unit_price:string }
 type DirectSale = { id:string; sale_number:string; partner_name:string; subtotal:number; discount_amount:number; total_amount:number; due_date:string; status:string; notes:string|null; created_at:string }
 type Item = { direct_sale_id:string; quantity:number; unit_price:number; line_total:number; product?:{name:string;unit?:{code:string}|null} }
@@ -54,7 +54,7 @@ export default function DirectSalesModule(){
    supabase.from('partners').select('id,name,trade_name,is_active').eq('company_id',company).eq('is_active',true).order('name'),
    supabase.from('stock_locations').select('id,name,location_type').eq('company_id',company).eq('is_active',true).in('location_type',['own','production']).order('name'),
    supabase.from('products').select('id,code,name,sale_price,unit:measure_units(code)').eq('company_id',company).eq('product_type','finished').eq('is_active',true).order('name'),
-   supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand').eq('company_id',company).gt('quantity_on_hand',0),
+   supabase.from('stock_balances').select('product_id,stock_location_id,quantity_on_hand,expiration_date').eq('company_id',company).gt('quantity_on_hand',0),
    supabase.from('direct_sales').select('id,sale_number,partner_name,subtotal,discount_amount,total_amount,due_date,status,notes,created_at').eq('company_id',company).order('created_at',{ascending:false}).limit(200),
    supabase.from('direct_sale_items').select('direct_sale_id,quantity,unit_price,line_total,product:products(name,unit:measure_units(code))').eq('company_id',company),
    supabase.from('financial_entries').select('id,origin_id,amount,is_cancelled').eq('company_id',company).eq('origin_type','direct_sale')
@@ -75,7 +75,7 @@ export default function DirectSalesModule(){
  },[partnerId,locationId])
  useEffect(()=>{void load()},[load])
 
- const stockFor=(productId:string)=>balances.filter(b=>b.product_id===productId&&b.stock_location_id===locationId).reduce((sum,b)=>sum+Number(b.quantity_on_hand||0),0)
+ const stockFor=(productId:string)=>balances.filter(b=>b.product_id===productId&&b.stock_location_id===locationId&&(!b.expiration_date||b.expiration_date>=today())).reduce((sum,b)=>sum+Number(b.quantity_on_hand||0),0)
  const subtotal=lines.reduce((sum,line)=>sum+Math.max(0,Number(line.quantity||0))*Math.max(0,Number(line.unit_price||0)),0)
  const discountValue=Math.max(0,Number(discount||0))
  const total=Math.max(0,subtotal-discountValue)
