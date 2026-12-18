@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check, Edit3, Package, Plus, Search, Send, Store, Wallet, X } from 'lucide-react'
+import { Check, Edit3, Package, Plus, Send, Store, Wallet, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Partner = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; phone: string | null; email: string | null; postal_code: string | null; address: string | null; city: string | null; state: string | null; commission_type: 'fixed_per_unit' | 'percentage'; commission_value: number; settlement_frequency: string; is_active: boolean; notes: string | null }
@@ -24,7 +24,6 @@ export default function ConsignmentModule() {
   const [remittances, setRemittances] = useState<Remittance[]>([])
   const [openItems, setOpenItems] = useState<OpenItem[]>([])
   const [settlements, setSettlements] = useState<Settlement[]>([])
-  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
