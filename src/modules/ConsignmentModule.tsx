@@ -75,7 +75,7 @@ export default function ConsignmentModule() {
 
   useEffect(() => { void load() }, [load])
 
-  const filteredPartners = useMemo(() => partners.filter(p => [p.name,p.trade_name,p.contact_name,p.phone].join(' ').toLowerCase().includes(search.toLowerCase())), [partners,search])
+  const filteredPartners = partners
   const availableItems = useMemo(() => openItems.filter(i => i.remittance?.status === 'sent' && i.remittance.partner_id === settlementPartner && Number(i.quantity_sent)-Number(i.quantity_sold)-Number(i.quantity_returned)-Number(i.quantity_lost) > 0), [openItems,settlementPartner])
   const selectedLots = lots.filter(l => l.stock_location_id === sourceLocationId && l.product?.id)
   const remaining = (i: OpenItem) => Number(i.quantity_sent)-Number(i.quantity_sold)-Number(i.quantity_returned)-Number(i.quantity_lost)
