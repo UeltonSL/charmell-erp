@@ -16,6 +16,7 @@ import ConsignmentModule from './modules/ConsignmentModule'
 import PartnersModule from './modules/PartnersModule'
 import SalesModule from './modules/SalesModule'
 import DirectSalesModule from './modules/DirectSalesModule'
+import OrdersModule from './modules/OrdersModule'
 import FinanceModule from './modules/FinanceModule'
 import ReportsModule from './modules/ReportsModule'
 import StockModule from './modules/StockModule'
@@ -31,6 +32,7 @@ const sections: Section[] = [
   { label: 'Compras', icon: ShoppingCart, group: 'Comercial' },
   { label: 'Vendas', icon: ShoppingBag, group: 'Comercial' },
   { label: 'Venda direta', icon: ShoppingBag, group: 'Comercial' },
+  { label: 'Encomendas', icon: ClipboardList, group: 'Comercial' },
   { label: 'Consignação', icon: Store, group: 'Comercial' },
   { label: 'Financeiro', icon: Wallet, group: 'Comercial' },
   { label: 'Produtos', icon: Package, group: 'Cadastros' },
@@ -223,7 +225,7 @@ function App() {
         </header>
 
         <div className="page-content">
-          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas' ? <SalesModule/> : active === 'Venda direta' ? <DirectSalesModule/> : active === 'Produtos' ? <ProductsModule/> : active === 'Fornecedores' ? <SuppliersModule/> : active === 'Parceiros' ? <PartnersModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <DashboardModule onNavigate={setActive}/> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin} onPreferencesChange={handlePreferencesChange}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
+          {active === 'Estoque' ? <StockModule/> : active === 'Relatórios' ? <ReportsModule/> : active === 'Financeiro' ? <FinanceModule/> : active === 'Vendas' ? <SalesModule/> : active === 'Venda direta' ? <DirectSalesModule/> : active === 'Encomendas' ? <OrdersModule/> : active === 'Produtos' ? <ProductsModule/> : active === 'Fornecedores' ? <SuppliersModule/> : active === 'Parceiros' ? <PartnersModule/> : active === 'Compras' ? <PurchasesModule/> : active === 'Fichas técnicas' ? <RecipesModule/> : active === 'Produção' ? <ProductionModule/> : active === 'Consignação' ? <ConsignmentModule/> : active === 'Visão geral' ? <DashboardModule onNavigate={setActive}/> : active === 'Configurações' ? <SettingsModule isAdmin={isAdmin} onPreferencesChange={handlePreferencesChange}/> : <section className="module-placeholder"><div className="module-icon"><ActiveIcon size={25}/></div><p className="eyebrow">MÓDULO DO CHARMELL ERP</p><h1>{active}</h1><p>Esta área será desenvolvida e testada na sua etapa correspondente. Nenhuma operação fictícia está habilitada.</p><button className="primary-button" onClick={() => setActive('Visão geral')}>Voltar ao painel</button></section>}
           <footer className="app-footer"><span>© {new Date().getFullYear()} Charmell Gastronomia</span><span>Charmell ERP <b>•</b> Versão inicial 0.1.0</span></footer>
         </div>
       </main>
