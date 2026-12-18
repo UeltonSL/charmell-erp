@@ -284,4 +284,26 @@ grant execute on function public.set_customer_order_status(uuid,text,text) to au
 grant execute on function public.deliver_customer_order(uuid,uuid,jsonb) to authenticated;
 grant select on public.customer_orders,public.customer_order_items,public.customer_order_stock_allocations to authenticated;
 
+
+-- Cria local consignado somente para parceiros que utilizam consignação.
+create or replace function private.create_partner_stock_location()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if new.partner_type in ('consignment','both') then
+    insert into public.stock_locations(company_id,partner_id,name,location_type,is_active)
+    values(new.company_id,new.id,'Consignado - '||left(new.id::text,8),'partner',new.is_active)
+    on conflict(company_id,name) do update set is_active=excluded.is_active;
+  else
+    update public.stock_locations set is_active=false
+    where company_id=new.company_id and partner_id=new.id and location_type='partner';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists trg_partner_stock_location on public.partners;
+create trigger trg_partner_stock_location
+after insert or update of partner_type,is_active on public.partners
+for each row execute function private.create_partner_stock_location();
+
 commit;
