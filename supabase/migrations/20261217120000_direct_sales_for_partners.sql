@@ -286,6 +286,8 @@ as $$ select private.cancel_direct_sale($1,$2); $$;
 
 revoke all on function private.create_direct_sale(uuid,uuid,jsonb,jsonb,numeric,date,text) from public, anon, authenticated;
 revoke all on function private.cancel_direct_sale(uuid,text) from public, anon, authenticated;
+revoke all on function public.create_direct_sale(uuid,uuid,jsonb,jsonb,numeric,date,text) from public, anon;
+revoke all on function public.cancel_direct_sale(uuid,text) from public, anon;
 grant execute on function private.create_direct_sale(uuid,uuid,jsonb,jsonb,numeric,date,text) to authenticated;
 grant execute on function private.cancel_direct_sale(uuid,text) to authenticated;
 grant execute on function public.create_direct_sale(uuid,uuid,jsonb,jsonb,numeric,date,text) to authenticated;
