@@ -162,8 +162,8 @@ $$;
 create or replace function public.create_customer_order(
   p_partner_id uuid,p_delivery_date date,p_delivery_method text,p_delivery_address text,
   p_items jsonb,p_discount_amount numeric default 0,p_notes text default null
-) returns jsonb language sql set search_path = ''
-as $$ select private.create_customer_order($1,$2,$3,$4,$5,$6,$7); $$;
+) returns jsonb language sql security definer set search_path = ''
+as $ select private.create_customer_order($1,$2,$3,$4,$5,$6,$7); $$;
 
 create or replace function private.set_customer_order_status(p_order_id uuid,p_status text,p_reason text default null)
 returns jsonb language plpgsql security definer set search_path = ''
@@ -270,8 +270,8 @@ end;
 $$;
 
 create or replace function public.deliver_customer_order(p_order_id uuid,p_stock_location_id uuid,p_payments jsonb default '[]'::jsonb)
-returns jsonb language sql set search_path = ''
-as $$ select private.deliver_customer_order($1,$2,$3); $$;
+returns jsonb language sql security definer set search_path = ''
+as $ select private.deliver_customer_order($1,$2,$3); $$;
 
 revoke all on function private.create_customer_order(uuid,date,text,text,jsonb,numeric,text) from public,anon,authenticated;
 revoke all on function private.set_customer_order_status(uuid,text,text) from public,anon,authenticated;
