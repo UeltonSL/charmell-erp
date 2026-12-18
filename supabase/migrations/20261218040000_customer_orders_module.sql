@@ -288,7 +288,7 @@ grant select on public.customer_orders,public.customer_order_items,public.custom
 -- Cria local consignado somente para parceiros que utilizam consignação.
 create or replace function private.create_partner_stock_location()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if new.partner_type in ('consignment','both') then
     insert into public.stock_locations(company_id,partner_id,name,location_type,is_active)
@@ -300,7 +300,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 update public.stock_locations sl set is_active=false
 from public.partners p
 where sl.company_id=p.company_id and sl.partner_id=p.id and sl.location_type='partner'
