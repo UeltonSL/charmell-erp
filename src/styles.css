@@ -649,3 +649,33 @@
 :root[data-theme="dark"] .login-card{background:#19221c;border-color:#303d33;color:#e5e9e3}
 :root[data-theme="dark"] .login-card h1{color:#edf1eb}
 :root[data-theme="dark"] .login-form input{background:#202b23;border-color:#39473b;color:#e5e9e3}
+
+/* Direct sales for partner establishments */
+.direct-sales-module{display:flex;flex-direction:column;gap:16px}
+.direct-sales-module .welcome-row{margin-bottom:0}
+.direct-sales-form{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.8fr);gap:15px;align-items:start}
+.direct-sales-card,.direct-sales-checkout{background:#fff;border:1px solid #eeede8;border-radius:11px;padding:18px}
+.direct-sales-fields{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:11px;margin:16px 0 22px}
+.direct-sales-module label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:600;color:#656b62}
+.direct-sales-module input,.direct-sales-module select,.direct-sales-module textarea{width:100%;min-width:0;border:1px solid #e8e9e2;background:#fff;border-radius:7px;padding:10px;font-size:11px;color:#454b43;outline:0}
+.direct-sales-module input:focus,.direct-sales-module select:focus,.direct-sales-module textarea:focus{border-color:#8aa18a;box-shadow:0 0 0 3px #edf3ec}
+.direct-sales-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 12px}
+.direct-sales-heading h3{font:700 12px Manrope,sans-serif;margin:0}
+.direct-sales-heading p{font-size:10px;color:#969990;margin:4px 0 0}
+.direct-sales-line{border:1px solid #eeede8;border-radius:9px;padding:12px;margin-bottom:10px}
+.direct-sales-line-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:10px;color:#565d54}
+.direct-sales-line-grid{display:grid;grid-template-columns:1.5fr .65fr .85fr;gap:10px}
+.direct-sales-stock{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #f0f0eb;margin-top:10px;padding-top:9px;font-size:9px;color:#92968e}
+.direct-sales-stock strong{color:#526a53}
+.direct-sales-notes{margin-top:13px}
+.direct-sales-checkout{display:flex;flex-direction:column;gap:13px;position:sticky;top:88px}
+.direct-sales-discount{margin-top:3px}
+.direct-sales-balance{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eeede8;padding-top:13px;font-size:11px;color:#73796f}
+.direct-sales-balance strong{font:700 17px Manrope,sans-serif;color:#3c5841}
+.direct-sales-checkout>.primary-button{width:100%;margin-top:3px}
+.direct-sales-history-items{border-top:1px solid #efeee9;margin-top:14px;padding-top:12px}
+.direct-sales-history-items>div{display:flex;flex-direction:column;gap:6px;font-size:10px;color:#83897f}
+.direct-sales-history-items strong{color:#555e53}
+.direct-sales-history-items span{font-size:9px}
+@media(max-width:1000px){.direct-sales-form{grid-template-columns:1fr}.direct-sales-checkout{position:static}.direct-sales-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.direct-sales-fields,.direct-sales-line-grid{grid-template-columns:1fr}.direct-sales-stock{flex-direction:column}.direct-sales-heading{align-items:flex-start;flex-direction:column}.direct-sales-heading .secondary-button{width:100%;justify-content:center}}
