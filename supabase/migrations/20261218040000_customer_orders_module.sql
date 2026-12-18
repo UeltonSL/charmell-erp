@@ -301,6 +301,10 @@ begin
   return new;
 end;
 $;
+update public.stock_locations sl set is_active=false
+from public.partners p
+where sl.company_id=p.company_id and sl.partner_id=p.id and sl.location_type='partner'
+  and p.partner_type not in ('consignment','both');
 drop trigger if exists trg_partner_stock_location on public.partners;
 create trigger trg_partner_stock_location
 after insert or update of partner_type,is_active on public.partners
