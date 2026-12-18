@@ -189,8 +189,8 @@ end;
 $$;
 
 create or replace function public.set_customer_order_status(p_order_id uuid,p_status text,p_reason text default null)
-returns jsonb language sql set search_path = ''
-as $$ select private.set_customer_order_status($1,$2,$3); $$;
+returns jsonb language sql security definer set search_path = ''
+as $ select private.set_customer_order_status($1,$2,$3); $$;
 
 create or replace function private.deliver_customer_order(
   p_order_id uuid,p_stock_location_id uuid,p_payments jsonb default '[]'::jsonb
