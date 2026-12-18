@@ -125,10 +125,11 @@ begin
   if v_user is null then raise exception 'Sessão autenticada necessária.'; end if;
   select cm.company_id,cm.role into v_company,v_role
   from public.company_members cm
+  join public.companies c on c.id=cm.company_id and c.is_active
   where cm.user_id=v_user and cm.is_active
   order by cm.created_at limit 1;
   if v_company is null or v_role not in ('admin','manager','operator') then
-    raise exception 'Sem permissão para registrar venda direta.';
+    raise exception 'Sem permissão para registrar venda direta ou empresa inativa.';
   end if;
   select p.name into v_partner_name from public.partners p
   where p.company_id=v_company and p.id=p_partner_id and p.is_active;
@@ -178,8 +179,11 @@ begin
     v_price := (v_item->>'unit_price')::numeric;
     v_line_total := round(v_qty*v_price,2);
     select coalesce(sum(sb.quantity_on_hand),0) into v_available
-    from public.stock_balances sb where sb.company_id=v_company
-      and sb.product_id=v_product and sb.stock_location_id=p_stock_location_id;
+    from public.stock_balances sb
+    join public.stock_lots sl on sl.company_id=sb.company_id and sl.id=sb.lot_id
+    where sb.company_id=v_company and sb.product_id=v_product
+      and sb.stock_location_id=p_stock_location_id
+      and (sl.expiration_date is null or sl.expiration_date>=current_date);
     if v_available<v_qty then
       raise exception 'Estoque insuficiente para %. Disponível: %, solicitado: %.',
         (select p.name from public.products p where p.company_id=v_company and p.id=v_product),v_available,v_qty;
@@ -190,12 +194,14 @@ begin
     v_item_cost := 0;
     perform l.id from public.stock_lots l
       where l.company_id=v_company and l.stock_location_id=p_stock_location_id and l.product_id=v_product
+        and (l.expiration_date is null or l.expiration_date>=current_date)
       order by l.expiration_date nulls last,l.created_at,l.id for update;
     for v_lot in
       select l.id,l.unit_cost,coalesce(sum(m.quantity_delta),0)::numeric(14,4) as on_hand
       from public.stock_lots l left join public.stock_movements m
         on m.company_id=l.company_id and m.lot_id=l.id
       where l.company_id=v_company and l.product_id=v_product and l.stock_location_id=p_stock_location_id
+        and (l.expiration_date is null or l.expiration_date>=current_date)
       group by l.id,l.unit_cost,l.expiration_date,l.created_at
       having coalesce(sum(m.quantity_delta),0)>0
       order by l.expiration_date nulls last,l.created_at,l.id
@@ -259,6 +265,9 @@ begin
   if v_status<>'completed' then raise exception 'Somente vendas concluídas podem ser canceladas.'; end if;
   select e.id into v_entry from public.financial_entries e
     where e.company_id=v_company and e.origin_type='direct_sale' and e.origin_id=p_direct_sale_id for update;
+  if v_entry is null then
+    raise exception 'Lançamento financeiro da venda não encontrado. Cancelamento bloqueado para preservar a conciliação.';
+  end if;
   if exists(select 1 from public.financial_payments p where p.company_id=v_company and p.financial_entry_id=v_entry) then
     raise exception 'Esta venda já possui recebimentos. Faça a conciliação financeira antes de cancelar.';
   end if;
