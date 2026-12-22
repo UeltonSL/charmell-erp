@@ -63,7 +63,7 @@ npm run build
 npm run preview
 ```
 
-Copie .env.example para .env.local e configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY com as credenciais do ambiente de desenvolvimento. Nunca exponha a chave service-role no navegador ou no repositório.
+Copie .env.example para .env.local e configure VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY (a chave publishable/anon do projeto) com as credenciais do ambiente de desenvolvimento. Nunca exponha a chave service-role no navegador ou no repositório.
 
 ## Segurança
 
