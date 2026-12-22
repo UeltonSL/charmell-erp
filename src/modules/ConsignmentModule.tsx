@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check, Edit3, Package, Plus, Search, Send, Store, Wallet, X } from 'lucide-react'
+import { Check, Edit3, Package, Plus, Send, Store, Wallet, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Partner = { id: string; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; phone: string | null; email: string | null; postal_code: string | null; address: string | null; city: string | null; state: string | null; commission_type: 'fixed_per_unit' | 'percentage'; commission_value: number; settlement_frequency: string; is_active: boolean; notes: string | null }
+type Partner = { id: string; partner_type:'consignment'|'direct_sale'|'both'; name: string; trade_name: string | null; tax_id: string | null; contact_name: string | null; phone: string | null; email: string | null; postal_code: string | null; address: string | null; city: string | null; state: string | null; commission_type: 'fixed_per_unit' | 'percentage'; commission_value: number; settlement_frequency: string; is_active: boolean; notes: string | null }
 type Location = { id: string; name: string; location_type: string }
 type Product = { id: string; name: string; code: string; sale_price: number; manages_expiration: boolean; unit?: { code: string } | null }
 type Lot = { lot_id: string; product_id: string; stock_location_id: string; lot_code: string; expiration_date: string | null; quantity_on_hand: number; unit_cost: number; product?: Product | null }
@@ -24,7 +24,6 @@ export default function ConsignmentModule() {
   const [remittances, setRemittances] = useState<Remittance[]>([])
   const [openItems, setOpenItems] = useState<OpenItem[]>([])
   const [settlements, setSettlements] = useState<Settlement[]>([])
-  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -52,7 +51,7 @@ export default function ConsignmentModule() {
     const cid = membership.company_id as string
     setCompanyId(cid)
     const [p, l, pr, b, r, oi, st] = await Promise.all([
-      supabase.from('partners').select('id,name,trade_name,tax_id,contact_name,phone,email,postal_code,address,city,state,commission_type,commission_value,settlement_frequency,is_active,notes').eq('company_id', cid).order('name'),
+      supabase.from('partners').select('id,name,trade_name,tax_id,contact_name,phone,email,postal_code,address,city,state,partner_type,commission_type,commission_value,settlement_frequency,is_active,notes').eq('company_id', cid).order('name'),
       supabase.from('stock_locations').select('id,name,location_type').eq('company_id', cid).eq('location_type', 'own').eq('is_active', true).order('name'),
       supabase.from('products').select('id,name,code,sale_price,manages_expiration,unit:measure_units(code)').eq('company_id', cid).eq('product_type', 'finished').eq('is_active', true).order('name'),
       supabase.from('stock_balances').select('lot_id,product_id,stock_location_id,lot_code,expiration_date,quantity_on_hand,unit_cost').eq('company_id', cid).gt('quantity_on_hand', 0),
@@ -76,7 +75,7 @@ export default function ConsignmentModule() {
 
   useEffect(() => { void load() }, [load])
 
-  const filteredPartners = useMemo(() => partners.filter(p => [p.name,p.trade_name,p.contact_name,p.phone].join(' ').toLowerCase().includes(search.toLowerCase())), [partners,search])
+  const filteredPartners = partners.filter(p => p.partner_type === 'consignment' || p.partner_type === 'both')
   const availableItems = useMemo(() => openItems.filter(i => i.remittance?.status === 'sent' && i.remittance.partner_id === settlementPartner && Number(i.quantity_sent)-Number(i.quantity_sold)-Number(i.quantity_returned)-Number(i.quantity_lost) > 0), [openItems,settlementPartner])
   const selectedLots = lots.filter(l => l.stock_location_id === sourceLocationId && l.product?.id)
   const remaining = (i: OpenItem) => Number(i.quantity_sent)-Number(i.quantity_sold)-Number(i.quantity_returned)-Number(i.quantity_lost)
@@ -159,7 +158,7 @@ export default function ConsignmentModule() {
       <div className="catalog-actions">
         
         
-        {tab==='remittances' && <button className="primary-button" onClick={()=>{setPartnerId(partners.find(p=>p.is_active)?.id||'');setSourceLocationId(locations[0]?.id||'');setLines([{lot_id:'',quantity:'1',sale_price:''}]);setRemittanceFormOpen(true);setError('')}}><Plus size={16}/> Nova remessa</button>}
+        {tab==='remittances' && <button className="primary-button" onClick={()=>{setPartnerId(partners.find(p=>p.is_active&&(p.partner_type==='consignment'||p.partner_type==='both'))?.id||'');setSourceLocationId(locations[0]?.id||'');setLines([{lot_id:'',quantity:'1',sale_price:''}]);setRemittanceFormOpen(true);setError('')}}><Plus size={16}/> Nova remessa</button>}
       </div>
     </div>
     {notice && <div className="catalog-notice"><Check size={16}/>{notice}<button onClick={()=>setNotice('')} aria-label="Fechar aviso"><X size={15}/></button></div>}
@@ -189,7 +188,7 @@ export default function ConsignmentModule() {
     {remittanceFormOpen && tab==='remittances' && <section className="catalog-form-card">
       <div className="catalog-form-heading"><div><h2>Nova remessa de consignação</h2><p>Selecione lotes disponíveis no estoque próprio. O envio transfere o estoque, não gera venda.</p></div><button className="icon-button" onClick={()=>setRemittanceFormOpen(false)}><X size={17}/></button></div>
       <form onSubmit={createRemittance} className="catalog-form-grid">
-        <label>Parceiro *<select required value={partnerId} onChange={e=>setPartnerId(e.target.value)}><option value="">Selecione</option>{partners.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label>Parceiro *<select required value={partnerId} onChange={e=>setPartnerId(e.target.value)}><option value="">Selecione</option>{filteredPartners.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label>Estoque de origem *<select required value={sourceLocationId} onChange={e=>{setSourceLocationId(e.target.value);setLines([{lot_id:'',quantity:'1',sale_price:''}])}}><option value="">Selecione</option>{locations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
         <div className="span-2">
           <div className="panel-heading"><div><h3>Produtos e lotes</h3><p>O preço de venda é informado nesta remessa e pode variar entre parceiros.</p></div><button type="button" className="secondary-button" onClick={()=>setLines([...lines,{lot_id:'',quantity:'1',sale_price:''}])}><Plus size={14}/> Adicionar item</button></div>
@@ -209,7 +208,7 @@ export default function ConsignmentModule() {
     : <section className="catalog-table-card">
       <div className="catalog-form-card" style={{margin:0,border:0,boxShadow:'none'}}>
         <form onSubmit={settle} className="catalog-form-grid">
-          <label>Parceiro *<select required value={settlementPartner} onChange={e=>{setSettlementPartner(e.target.value);setQuantities({});setPaidAmount('0')}}><option value="">Selecione o parceiro</option>{partners.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label>Parceiro *<select required value={settlementPartner} onChange={e=>{setSettlementPartner(e.target.value);setQuantities({});setPaidAmount('0')}}><option value="">Selecione o parceiro</option>{filteredPartners.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label>Valor recebido agora (R$)<input type="number" min="0" step="0.01" value={paidAmount} onChange={e=>setPaidAmount(e.target.value)}/></label>
           <label>Período inicial<input type="date" value={periodStart} onChange={e=>setPeriodStart(e.target.value)}/></label>
           <label>Período final<input type="date" value={periodEnd} onChange={e=>setPeriodEnd(e.target.value)}/></label>
