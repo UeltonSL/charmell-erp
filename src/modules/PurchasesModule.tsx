@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { AlertCircle, Check, ChevronDown, ClipboardList, Edit3, Package, Plus, Search, ShoppingCart, X } from 'lucide-react'
+import { AlertCircle, Check, ClipboardList, Edit3, Package, Plus, Search, ShoppingCart, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Supplier = { id: string; name: string; trade_name: string | null }
@@ -12,7 +12,7 @@ const emptyItem = (): PurchaseItem => ({ product_id: '', product_search: '', qua
 const money = (v: number) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dateToday = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-') }
 const statusLabel: Record<string,string> = { draft: 'Rascunho', received: 'Recebida', cancelled: 'Cancelada' }
-const productTypeLabel: Record<string,string> = { ingredient: 'Ingrediente', packaging: 'Embalagem', other: 'Outro material' }
+const productTypeLabel: Record<string,string> = { ingredient: 'Ingrediente', packaging: 'Embalagem', durable: 'Duráveis' }
 
 export default function PurchasesModule() {
   const [companyId, setCompanyId] = useState('')
@@ -47,8 +47,8 @@ export default function PurchasesModule() {
     setCompanyId(company)
     const [supplierRes, productRes, locationRes, purchaseRes, itemRes] = await Promise.all([
       supabase.from('suppliers').select('id,name,trade_name').eq('company_id', company).eq('is_active', true).order('trade_name'),
-      supabase.from('products').select('id,code,name,product_type,unit_id,manages_expiration,purchase_unit_label,purchase_unit_factor,unit:measure_units(code)').eq('company_id', company).eq('is_active', true).in('product_type', ['ingredient','packaging','other']).order('name'),
-      supabase.from('stock_locations').select('id,name,location_type').eq('company_id', company).eq('is_active', true).in('location_type', ['own','production','quarantine']).order('name'),
+      supabase.from('products').select('id,code,name,product_type,unit_id,manages_expiration,purchase_unit_label,purchase_unit_factor,unit:measure_units(code)').eq('company_id', company).eq('is_active', true).in('product_type', ['ingredient','packaging','durable']).order('name'),
+      supabase.from('stock_locations').select('id,name,location_type').eq('company_id', company).eq('is_active', true).in('location_type', ['own','production','quarantine','durable']).order('name'),
       supabase.from('purchase_orders').select('id,document_number,purchased_at,status,total_amount,notes,supplier:suppliers(name,trade_name)').eq('company_id', company).order('purchased_at', { ascending: false }).order('created_at', { ascending: false }),
       supabase.from('purchase_items').select('purchase_id,id').eq('company_id', company),
     ])
@@ -61,7 +61,7 @@ export default function PurchasesModule() {
       const counts = new Map<string,number>()
       ;(itemRes.data || []).forEach((item: { purchase_id: string }) => counts.set(item.purchase_id, (counts.get(item.purchase_id) || 0) + 1))
       setPurchases(((purchaseRes.data || []) as unknown as Purchase[]).map(p => ({ ...p, item_count: counts.get(p.id) || 0 })))
-      if (!locationId && locationRes.data?.length) setLocationId(locationRes.data[0].id)
+      if (!locationId && locationRes.data?.length) setLocationId(locationRes.data.find(l => l.location_type === 'own')?.id || locationRes.data[0].id)
     }
     setLoading(false)
   }, [locationId])
@@ -72,10 +72,10 @@ export default function PurchasesModule() {
   const total = items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity || 0)) * Math.max(0, Number(item.package_unit_cost || 0)), 0)
 
   function resetForm() {
-    setEditingId(''); setSupplierId(''); setSupplierSearch(''); setLocationId(locations[0]?.id || ''); setDocumentNumber(''); setPurchasedAt(dateToday()); setNotes(''); setItems([emptyItem()]); setShowForm(false)
+    setEditingId(''); setSupplierId(''); setSupplierSearch(''); setLocationId(locations.find(l => l.location_type === 'own')?.id || ''); setDocumentNumber(''); setPurchasedAt(dateToday()); setNotes(''); setItems([emptyItem()]); setShowForm(false)
   }
   function newPurchase() {
-    setError(''); setNotice(''); setEditingId(''); setSupplierId(''); setSupplierSearch(''); setLocationId(locations[0]?.id || ''); setDocumentNumber(''); setPurchasedAt(dateToday()); setNotes(''); setItems([emptyItem()]); setShowForm(true)
+    setError(''); setNotice(''); setEditingId(''); setSupplierId(''); setSupplierSearch(''); setLocationId(locations.find(l => l.location_type === 'own')?.id || ''); setDocumentNumber(''); setPurchasedAt(dateToday()); setNotes(''); setItems([emptyItem()]); setShowForm(true)
   }
   async function editPurchase(purchase: Purchase) {
     if (!supabase || purchase.status !== 'draft') return
@@ -98,7 +98,10 @@ export default function PurchasesModule() {
       if (product?.manages_expiration && !item.expiration_date) { setError('Informe a validade de todos os itens que possuem controle de validade.'); return }
     }
     setSaving(true); setError('')
-    const headerPayload = { company_id: companyId, supplier_id: supplierId, stock_location_id: locationId, document_number: documentNumber.trim() || null, purchased_at: purchasedAt, notes: notes.trim() || null }
+    const defaultLocationId = locations.find(l => l.location_type === 'own')?.id || locationId
+    const missingDestination = items.some(item => { const product = products.find(p => p.id === item.product_id); const destinationType = product?.product_type === 'durable' ? 'durable' : 'own'; return !locations.some(l => l.location_type === destinationType) })
+    if (missingDestination || !defaultLocationId) { setError('Não encontramos o estoque de destino necessário para um ou mais itens. Confira os locais de estoque.'); return }
+    const headerPayload = { company_id: companyId, supplier_id: supplierId, stock_location_id: defaultLocationId, document_number: documentNumber.trim() || null, purchased_at: purchasedAt, notes: notes.trim() || null }
     let purchaseId = editingId
     if (editingId) {
       const { error: updateError } = await supabase.from('purchase_orders').update(headerPayload).eq('id', editingId).eq('company_id', companyId).eq('status', 'draft')
@@ -111,7 +114,7 @@ export default function PurchasesModule() {
       purchaseId = data.id
       setEditingId(purchaseId)
     }
-    const itemPayload = items.map(item => { const factor = Number(item.purchase_unit_factor); return ({ company_id: companyId, purchase_id: purchaseId, product_id: item.product_id, quantity: Number(item.quantity) * factor, unit_cost: Number(item.package_unit_cost) / factor, purchase_quantity: Number(item.quantity), purchase_unit_label: item.purchase_unit_label.trim(), purchase_unit_factor: factor, package_unit_cost: Number(item.package_unit_cost), lot_code: item.lot_code.trim() || null, manufacture_date: item.manufacture_date || null, expiration_date: item.expiration_date || null, notes: item.notes.trim() || null }) })
+    const itemPayload = items.map(item => { const factor = Number(item.purchase_unit_factor); const product = products.find(p => p.id === item.product_id); const destinationType = product?.product_type === 'durable' ? 'durable' : 'own'; const destination = locations.find(l => l.location_type === destinationType); return ({ company_id: companyId, purchase_id: purchaseId, product_id: item.product_id, stock_location_id: destination?.id, quantity: Number(item.quantity) * factor, unit_cost: Number(item.package_unit_cost) / factor, purchase_quantity: Number(item.quantity), purchase_unit_label: item.purchase_unit_label.trim(), purchase_unit_factor: factor, package_unit_cost: Number(item.package_unit_cost), lot_code: item.lot_code.trim() || null, manufacture_date: item.manufacture_date || null, expiration_date: item.expiration_date || null, notes: item.notes.trim() || null }) })
     const { error: itemsError } = await supabase.from('purchase_items').insert(itemPayload)
     setSaving(false)
     if (itemsError) { setError('A compra foi criada, mas houve falha ao gravar os itens. Abra o rascunho e tente salvar novamente. ' + itemsError.message); await load(); return }
@@ -144,7 +147,7 @@ export default function PurchasesModule() {
       <div className="catalog-actions"><label className="catalog-search"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar compra ou fornecedor..."/></label><button className="primary-button" onClick={newPurchase} disabled={!suppliers.length || !products.length || !locations.length}><Plus size={16}/> Nova compra</button></div>
     </div>
     {!suppliers.length && !loading && <div className="purchase-warning"><AlertCircle size={17}/> Cadastre pelo menos um fornecedor no módulo Produtos antes de registrar uma compra.</div>}
-    {!products.length && !loading && <div className="purchase-warning"><Package size={17}/> Cadastre ingredientes, embalagens ou outros materiais antes de lançar compras.</div>}
+    {!products.length && !loading && <div className="purchase-warning"><Package size={17}/> Cadastre ingredientes, embalagens ou duráveis antes de lançar compras.</div>}
     {error && <div className="catalog-error">{error}</div>}
     {notice && <div className="catalog-notice"><Check size={16}/>{notice}<button onClick={() => setNotice('')} aria-label="Fechar aviso"><X size={15}/></button></div>}
     {showForm && <section className="catalog-form-card purchase-form-card">
@@ -152,12 +155,12 @@ export default function PurchasesModule() {
       <form onSubmit={savePurchase}>
         <div className="catalog-form-grid">
           <label>Fornecedor *<input required list="purchase-suppliers-list" value={supplierSearch} placeholder="Digite para buscar fornecedor..." onChange={e => { const value = e.target.value; setSupplierSearch(value); const match = suppliers.find(s => (s.trade_name?.trim() || s.name) === value || `${s.trade_name?.trim() || s.name}${s.trade_name?.trim() && s.trade_name.trim() !== s.name ? ` — ${s.name}` : ''}` === value); setSupplierId(match?.id || '') }}/><datalist id="purchase-suppliers-list">{suppliers.map(s => <option key={s.id} value={`${s.trade_name?.trim() || s.name}${s.trade_name?.trim() && s.trade_name.trim() !== s.name ? ` — ${s.name}` : ''}`}/>)}</datalist></label>
-          <label>Local de estoque *<span className="select-wrap"><select required value={locationId} onChange={e => setLocationId(e.target.value)}><option value="">Selecione</option>{locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select><ChevronDown size={15}/></span></label>
+          <label>Destino dos itens<input readOnly value="Automático conforme o tipo cadastrado"/><small>Ingredientes e embalagens → Estoque principal. Duráveis → Duráveis.</small></label>
           <label>Nº documento / nota<input value={documentNumber} onChange={e => setDocumentNumber(e.target.value)} placeholder="Opcional"/></label>
           <label>Data da compra *<input type="date" required value={purchasedAt} onChange={e => setPurchasedAt(e.target.value)}/></label>
           <label className="span-2">Observações<textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)}/></label>
         </div>
-        <div className="purchase-items-heading"><div><h3>Itens da compra</h3><p>Somente ingredientes, embalagens e outros materiais.</p></div><button type="button" className="secondary-button" onClick={() => setItems(current => [...current, emptyItem()])}><Plus size={14}/> Adicionar item</button></div>
+        <div className="purchase-items-heading"><div><h3>Itens da compra</h3><p>O destino de cada item é definido automaticamente pelo tipo cadastrado no produto.</p></div><button type="button" className="secondary-button" onClick={() => setItems(current => [...current, emptyItem()])}><Plus size={14}/> Adicionar item</button></div>
         <div className="purchase-items-list">{items.map((item,index) => {
           const product = products.find(p => p.id === item.product_id)
           const lineTotal = Number(item.quantity || 0) * Number(item.package_unit_cost || 0)
@@ -175,7 +178,7 @@ export default function PurchasesModule() {
               {!product?.manages_expiration && <label>Validade<input type="date" value={item.expiration_date} onChange={e => updateItem(index,{expiration_date:e.target.value})}/></label>}
               <label className="span-2">Observação do item<input value={item.notes} onChange={e => updateItem(index,{notes:e.target.value})}/></label>
             </div>
-            <div className="purchase-line-total"><span>Entrada no estoque: {(Number(item.quantity || 0) * Number(item.purchase_unit_factor || 0)).toLocaleString('pt-BR',{maximumFractionDigits: 3})} {product?.unit?.code || ''} · Custo por {product?.unit?.code || 'unidade'}: {money(Number(item.package_unit_cost || 0) / Math.max(Number(item.purchase_unit_factor || 1),0.0001))}</span><strong>Total: {money(lineTotal)}</strong></div>
+            <div className="purchase-line-total"><span>Destino: {locations.find(l => l.location_type === (product?.product_type === 'durable' ? 'durable' : 'own'))?.name || '—'} · Entrada: {(Number(item.quantity || 0) * Number(item.purchase_unit_factor || 0)).toLocaleString('pt-BR',{maximumFractionDigits: 3})} {product?.unit?.code || ''} · Custo por {product?.unit?.code || 'unidade'}: {money(Number(item.package_unit_cost || 0) / Math.max(Number(item.purchase_unit_factor || 1),0.0001))}</span><strong>Total: {money(lineTotal)}</strong></div>
           </div>
         })}</div>
         <div className="purchase-grand-total"><span>Total estimado da compra</span><strong>{money(total)}</strong></div>
